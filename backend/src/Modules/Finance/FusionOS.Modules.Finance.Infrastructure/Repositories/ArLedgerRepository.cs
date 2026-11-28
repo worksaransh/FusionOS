@@ -57,4 +57,15 @@ public sealed class ArLedgerRepository : IArLedgerRepository
         _context.ArLedgerEntries
             .Where(x => x.CompanyId == companyId && x.TransactionDate >= dateFrom && x.TransactionDate <= dateTo)
             .SumAsync(x => x.Amount, cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> ListDistinctInvoiceIdsAsync(Guid companyId, CancellationToken cancellationToken = default)
+    {
+        var ids = await _context.ArLedgerEntries
+            .Where(x => x.CompanyId == companyId)
+            .Select(x => x.InvoiceId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        return new HashSet<Guid>(ids);
+    }
 }

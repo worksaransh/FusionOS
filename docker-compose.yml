@@ -101,7 +101,10 @@ services:
     ports:
       - "5000:8080"
     environment:
-      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=fusionos;Username=fusionos;Password=fusionos"
+      # SSL Mode=Prefer opportunistically upgrades to TLS on the Docker-internal
+      # network without hard-failing against the postgres:16 image's default
+      # (no TLS configured) - see docs/compliance/iso27001/GAP_ANALYSIS.md A.8.20.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=fusionos;Username=fusionos;Password=fusionos;SSL Mode=Prefer"
       Kafka__BootstrapServers: "kafka:9092"
       ASPNETCORE_ENVIRONMENT: "Development"
       Observability__OtlpEndpoint: "http://otel-collector:4317"

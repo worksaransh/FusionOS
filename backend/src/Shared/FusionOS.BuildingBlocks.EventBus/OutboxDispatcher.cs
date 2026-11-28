@@ -35,12 +35,23 @@ public sealed class OutboxDispatcher<TContext> : BackgroundService where TContex
             {
                 await DispatchPendingAsync(stoppingToken);
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Outbox dispatch failed for {ContextType}", typeof(TContext).Name);
             }
 
-            await Task.Delay(PollInterval, stoppingToken);
+            try
+            {
+                await Task.Delay(PollInterval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 

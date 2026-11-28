@@ -12,9 +12,41 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Serilog;
 using Serilog.Sinks.Grafana.Loki;
+using System.Security.Cryptography;
 using System.Text;
 
+// --- CLI-only helper mode: print a cryptographically secure signing key and
+// exit, nothing else runs. Exists so the Windows installer (installer/
+// FusionOS.iss) can generate the JWT signing key it writes into every fresh
+// install's appsettings.Production.json by shelling out to this exact
+// already-published exe, rather than Inno Setup's own Pascal scripting
+// generating one with Pascal's Random() - a real gap found this session:
+// Random() is not a CSPRNG, so every install's signing key was guessable in
+// a way a security review would flag immediately. RandomNumberGenerator is
+// the same primitive System.Security.Cryptography's rest of this codebase
+// already uses elsewhere (e.g. refresh-token generation in JwtTokenService).
+if (args.Length > 0 && args[0] == "--generate-signing-key")
+{
+    const string charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    Console.Write(RandomNumberGenerator.GetString(charset, 48));
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
+
+// --- Run as a supervised Windows Service when launched by SCM, or as a plain
+// console process otherwise (dev / docker) — UseWindowsService() detects which
+// at startup and is a no-op outside that context, so this line is safe for
+// every deployment shape and doesn't require any code fork.  This closes a
+// real gap found live this session: the installer previously only knew how to
+// start the exe as a bare foreground process, so a crash (or someone closing
+// the window) took the whole app down with no recovery until a human noticed
+// — the on-prem installer now registers this exe as a real Windows Service
+// with SCM-managed auto-restart-on-failure (see installer/install-service.ps1),
+// the .NET-on-Windows equivalent of the supervisor process every serious
+// production ERP (e.g. Frappe/ERPNext's nginx+supervisor+gunicorn stack) runs
+// behind rather than a bare foreground process.
+builder.Host.UseWindowsService();
 
 // --- Fail fast on missing secrets (07_SECURITY.md — no secret ships a working
 // default outside Development; appsettings.Development.json supplies dev-only

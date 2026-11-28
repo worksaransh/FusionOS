@@ -9,6 +9,9 @@ import { StatsCard } from '../../../shared/ui/StatsCard';
 import { Button } from '../../../shared/ui/Button';
 import { StatusBadge } from '../../../shared/ui/StatusBadge';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
+import { formatCurrencyAmount } from '../../../shared/currency/currencyStore';
+import { useBrandStore } from '../../../shared/brand/brandStore';
+import { Tag } from 'lucide-react';
 import type { PagedResult } from '../../../shared/api/types';
 
 interface ArAgingLineDto {
@@ -94,6 +97,7 @@ function AsOfStamp({ date }: { date: Date | undefined }) {
 
 export function DashboardPage() {
   const { companyId } = useActiveCompany();
+  const activeBrandId = useBrandStore((s) => s.activeBrandId);
   const navigate = useNavigate();
 
   // Date-range filter (Phase 2.3) shared by the AR/AP aging widgets. Empty string = no filter (all-time), matching the backend's optional fromDate/toDate.
@@ -190,6 +194,14 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {/* Sub-Brand Scope Indicator */}
+      {activeBrandId !== 'ALL' && (
+        <div className="flex items-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 p-3 text-xs font-semibold text-purple-600 dark:text-purple-400">
+          <Tag className="h-4 w-4 shrink-0" />
+          <span>Filtered Sub-Brand View: Synchronized operational metrics for Brand Code <strong>[{activeBrandId}]</strong>.</span>
+        </div>
+      )}
+
       {/* AR/AP Aging Date-Range Filter */}
       <div className="flex flex-wrap items-end gap-3 rounded-md border border-border bg-surface p-3">
         <div className="flex flex-col gap-1">
@@ -254,13 +266,13 @@ export function DashboardPage() {
         />
         <StatsCard
           title="AR Outstanding"
-          value={arAgingQuery.isLoading ? '…' : `$${(arAgingQuery.data?.grandTotal ?? 0).toLocaleString()}`}
+          value={arAgingQuery.isLoading ? '…' : formatCurrencyAmount(arAgingQuery.data?.grandTotal ?? 0)}
           description={`${arAgingQuery.data?.lines.length ?? 0} open invoice balances`}
           icon={<DollarSign size={20} />}
         />
         <StatsCard
           title="AP Outstanding"
-          value={apAgingQuery.isLoading ? '…' : `$${(apAgingQuery.data?.grandTotal ?? 0).toLocaleString()}`}
+          value={apAgingQuery.isLoading ? '…' : formatCurrencyAmount(apAgingQuery.data?.grandTotal ?? 0)}
           description={`${apAgingQuery.data?.lines.length ?? 0} open supplier payables`}
           icon={<CreditCard size={20} />}
         />
@@ -281,32 +293,32 @@ export function DashboardPage() {
               </Button>
             </div>
             <p className="mb-3 text-2xl font-bold text-text">
-              Total AR Outstanding: <span className="text-emerald-600 dark:text-emerald-400">${(arAgingQuery.data?.grandTotal ?? 0).toLocaleString()}</span>
+              Total AR Outstanding: <span className="text-emerald-600 dark:text-emerald-400">{formatCurrencyAmount(arAgingQuery.data?.grandTotal ?? 0)}</span>
             </p>
             <Card className="mb-4">
               <div className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm">
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">0-30 Days</p>
                   <p className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ${(arAgingQuery.data?.bucket0To30Total ?? 0).toLocaleString()}
+                    {formatCurrencyAmount(arAgingQuery.data?.bucket0To30Total ?? 0)}
                   </p>
                 </div>
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">31-60 Days</p>
                   <p className="font-bold text-amber-600 dark:text-amber-400">
-                    ${(arAgingQuery.data?.bucket31To60Total ?? 0).toLocaleString()}
+                    {formatCurrencyAmount(arAgingQuery.data?.bucket31To60Total ?? 0)}
                   </p>
                 </div>
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">61-90 Days</p>
                   <p className="font-bold text-rose-500">
-                    ${(arAgingQuery.data?.bucket61To90Total ?? 0).toLocaleString()}
+                    {formatCurrencyAmount(arAgingQuery.data?.bucket61To90Total ?? 0)}
                   </p>
                 </div>
                 <div>
                   <p className="text-text-muted">90+ Days</p>
                   <p className="font-bold text-rose-700 dark:text-rose-400">
-                    ${(arAgingQuery.data?.bucket90PlusTotal ?? 0).toLocaleString()}
+                    {formatCurrencyAmount(arAgingQuery.data?.bucket90PlusTotal ?? 0)}
                   </p>
                 </div>
               </div>
@@ -317,7 +329,7 @@ export function DashboardPage() {
                   { header: 'Invoice ID', accessorKey: 'invoiceId', render: (l: ArAgingLineDto) => <span className="font-mono">{l.invoiceId}</span> },
                   { header: 'Days', accessorKey: 'daysOutstanding', render: (l: ArAgingLineDto) => String(l.daysOutstanding) },
                   { header: 'Bucket', render: (l: ArAgingLineDto) => <StatusBadge status={l.bucket} /> },
-                  { header: 'Balance', accessorKey: 'balance', render: (l: ArAgingLineDto) => `$${l.balance.toLocaleString()}` },
+                  { header: 'Balance', accessorKey: 'balance', render: (l: ArAgingLineDto) => formatCurrencyAmount(l.balance) },
                 ]}
                 rows={arAgingQuery.data?.lines}
                 isLoading={arAgingQuery.isLoading}
@@ -333,25 +345,25 @@ export function DashboardPage() {
               <AsOfStamp date={apAgingFetchedAt} />
             </h2>
             <p className="mb-3 text-2xl font-bold text-text">
-              Total AP Outstanding: <span className="text-rose-500">${(apAgingQuery.data?.grandTotal ?? 0).toLocaleString()}</span>
+              Total AP Outstanding: <span className="text-rose-500">{formatCurrencyAmount(apAgingQuery.data?.grandTotal ?? 0)}</span>
             </p>
             <Card className="mb-4">
               <div className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm">
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">0-30 Days</p>
-                  <p className="font-bold text-text">${(apAgingQuery.data?.bucket0To30Total ?? 0).toLocaleString()}</p>
+                  <p className="font-bold text-text">{formatCurrencyAmount(apAgingQuery.data?.bucket0To30Total ?? 0)}</p>
                 </div>
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">31-60 Days</p>
-                  <p className="font-bold text-text">${(apAgingQuery.data?.bucket31To60Total ?? 0).toLocaleString()}</p>
+                  <p className="font-bold text-text">{formatCurrencyAmount(apAgingQuery.data?.bucket31To60Total ?? 0)}</p>
                 </div>
                 <div className="border-r border-border pr-2">
                   <p className="text-text-muted">61-90 Days</p>
-                  <p className="font-bold text-text">${(apAgingQuery.data?.bucket61To90Total ?? 0).toLocaleString()}</p>
+                  <p className="font-bold text-text">{formatCurrencyAmount(apAgingQuery.data?.bucket61To90Total ?? 0)}</p>
                 </div>
                 <div>
                   <p className="text-text-muted">90+ Days</p>
-                  <p className="font-bold text-text">${(apAgingQuery.data?.bucket90PlusTotal ?? 0).toLocaleString()}</p>
+                  <p className="font-bold text-text">{formatCurrencyAmount(apAgingQuery.data?.bucket90PlusTotal ?? 0)}</p>
                 </div>
               </div>
             </Card>
@@ -361,7 +373,7 @@ export function DashboardPage() {
                   { header: 'Supplier ID', accessorKey: 'supplierId', render: (l: ApAgingLineDto) => <span className="font-mono">{l.supplierId}</span> },
                   { header: 'Days', accessorKey: 'daysOutstanding', render: (l: ApAgingLineDto) => String(l.daysOutstanding) },
                   { header: 'Bucket', render: (l: ApAgingLineDto) => <StatusBadge status={l.bucket} /> },
-                  { header: 'Balance', accessorKey: 'balance', render: (l: ApAgingLineDto) => `$${l.balance.toLocaleString()}` },
+                  { header: 'Balance', accessorKey: 'balance', render: (l: ApAgingLineDto) => formatCurrencyAmount(l.balance) },
                 ]}
                 rows={apAgingQuery.data?.lines}
                 isLoading={apAgingQuery.isLoading}
@@ -390,7 +402,7 @@ export function DashboardPage() {
                   { header: 'SKU', accessorKey: 'sku', render: (l: StockValuationLineDto) => <span className="font-mono font-medium">{l.sku}</span> },
                   { header: 'Name', accessorKey: 'name', render: (l: StockValuationLineDto) => l.name },
                   { header: 'On Hand', accessorKey: 'onHandQuantity', render: (l: StockValuationLineDto) => <span className="font-bold text-rose-500">{l.onHandQuantity.toLocaleString()}</span> },
-                  { header: 'Ext. Value', accessorKey: 'extendedValue', render: (l: StockValuationLineDto) => `$${l.extendedValue.toLocaleString()}` },
+                  { header: 'Ext. Value', accessorKey: 'extendedValue', render: (l: StockValuationLineDto) => formatCurrencyAmount(l.extendedValue) },
                 ]}
                 rows={lowStockLines}
                 isLoading={stockValuationQuery.isLoading}
@@ -423,7 +435,7 @@ export function DashboardPage() {
                 columns={[
                   { header: 'Supplier ID', accessorKey: 'supplierId', render: (l: SupplierScorecardLineDto) => <span className="font-mono">{l.supplierId}</span> },
                   { header: 'Orders', accessorKey: 'orderCount', render: (l: SupplierScorecardLineDto) => String(l.orderCount) },
-                  { header: 'Total Value', accessorKey: 'totalOrderValue', render: (l: SupplierScorecardLineDto) => `$${l.totalOrderValue.toLocaleString()}` },
+                  { header: 'Total Value', accessorKey: 'totalOrderValue', render: (l: SupplierScorecardLineDto) => formatCurrencyAmount(l.totalOrderValue) },
                   { header: 'Received %', accessorKey: 'fullyReceivedRate', render: (l: SupplierScorecardLineDto) => <span className="font-medium text-emerald-600 dark:text-emerald-400">{l.fullyReceivedRate.toFixed(1)}%</span> },
                 ]}
                 rows={supplierScorecardQuery.data}

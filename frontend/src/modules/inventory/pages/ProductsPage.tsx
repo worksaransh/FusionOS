@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
+import { useTabParam } from '../../../shared/hooks/useTabParam';
 import { Tabs } from '../../../shared/ui/Tabs';
 import { BarcodeLabel } from '../../../shared/barcode/BarcodeLabel';
 import { StockLedgerPanel } from './StockLedgerPanel';
@@ -18,12 +19,15 @@ import { TransfersPanel } from './TransfersPanel';
 import { BatchesPanel } from './BatchesPanel';
 import { SerialUnitsPanel } from './SerialUnitsPanel';
 import { AttributeDefinitionsPanel } from './AttributeDefinitionsPanel';
+import { useBrandStore } from '../../../shared/brand/brandStore';
+import { Tag } from 'lucide-react';
 import type { AttributeDefinitionDto, AttributeValueDto } from './AttributeDefinitionsPanel';
 
 const schema = z.object({
   sku: z.string().min(1, 'SKU is required').max(50),
   name: z.string().min(1, 'Name is required').max(200),
   unitOfMeasure: z.string().min(1, 'Unit of measure is required').max(20),
+  itemType: z.string().default('FG'),
   description: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
@@ -34,6 +38,7 @@ type FormValues = z.infer<typeof schema>;
 const editSchema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
   unitOfMeasure: z.string().min(1, 'Unit of measure is required').max(20),
+  itemType: z.string().optional(),
   description: z.string().optional(),
 });
 type EditFormValues = z.infer<typeof editSchema>;
@@ -56,6 +61,7 @@ interface ProductDto {
   name: string;
   description: string | null;
   unitOfMeasure: string;
+  itemType?: string;
   isActive: boolean;
   createdAt: string;
   unitOfMeasureConversions: UnitOfMeasureConversionDto[];
@@ -96,9 +102,10 @@ type VariantFormValues = z.infer<typeof variantSchema>;
 /** Phase 1 slice — see backend/src/Modules/Inventory for the full CQRS handler. */
 export function ProductsPage() {
   const { companyId } = useActiveCompany();
+  const activeBrandId = useBrandStore((s) => s.activeBrandId);
   const queryClient = useQueryClient();
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [activeInventoryTab, setActiveInventoryTab] = useState('ledger');
+  const [activeInventoryTab, setActiveInventoryTab] = useTabParam('ledger');
   // Barcode/QR support (2026-07-21) — a barcode lookup can find a product outside the current
   // list page (products list is paginated), so the matched product is held here rather than
   // relying solely on `productsQuery`'s current page to contain it.
@@ -128,9 +135,14 @@ export function ProductsPage() {
       queryClient.invalidateQueries({ queryKey: ['products', companyId] });
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.problem.errors) {
-        for (const [field, messages] of Object.entries(error.problem.errors)) {
-          setError(field as keyof FormValues, { message: messages[0] });
+      const apiErr = error as { problem?: { title?: string; errors?: Record<string, string[]>; detail?: string } };
+      if (apiErr.problem?.errors) {
+        for (const [field, messages] of Object.entries(apiErr.problem.errors)) {
+          const fieldKey = field.toLowerCase();
+          if (fieldKey === 'sku') setError('sku', { message: messages[0] });
+          else if (fieldKey === 'name') setError('name', { message: messages[0] });
+          else if (fieldKey === 'unitofmeasure') setError('unitOfMeasure', { message: messages[0] });
+          else setError(field as keyof FormValues, { message: messages[0] });
         }
       }
     },
@@ -148,7 +160,13 @@ export function ProductsPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-4">
+      {activeBrandId !== 'ALL' && (
+        <div className="flex items-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 p-3 text-xs font-semibold text-purple-600 dark:text-purple-400">
+          <Tag className="h-4 w-4 shrink-0" />
+          <span>Filtered Sub-Brand View: Displaying SKU inventory items synchronized for Brand Code <strong>[{activeBrandId}]</strong>.</span>
+        </div>
+      )}
       <BarcodeLookupPanel
         companyId={companyId}
         onFound={(product) => {
@@ -168,6 +186,25 @@ export function ProductsPage() {
       columns={[
         { header: 'SKU', render: (row) => row.sku },
         { header: 'Name', render: (row) => row.name },
+        {
+          header: 'Item Type',
+          render: (row) => {
+            const type = (row.itemType || 'FG').toUpperCase();
+            if (type === 'RAW') {
+              return <span className="rounded bg-amber-500/10 px-2 py-0.5 font-bold text-amber-600 dark:text-amber-400">🧱 Raw Material</span>;
+            }
+            if (type === 'WIP') {
+              return <span className="rounded bg-blue-500/10 px-2 py-0.5 font-bold text-blue-600 dark:text-blue-400">⚙️ Work In Progress</span>;
+            }
+            if (type === 'SPARE') {
+              return <span className="rounded bg-purple-500/10 px-2 py-0.5 font-bold text-purple-600 dark:text-purple-400">🔧 Spare Part</span>;
+            }
+            if (type === 'TRAD') {
+              return <span className="rounded bg-indigo-500/10 px-2 py-0.5 font-bold text-indigo-600 dark:text-indigo-400">🏷️ Resale Item</span>;
+            }
+            return <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-bold text-emerald-600 dark:text-emerald-400">📦 Finished Goods</span>;
+          },
+        },
         { header: 'UoM', render: (row) => row.unitOfMeasure },
         { header: 'Status', render: (row) => (row.isActive ? 'Active' : 'Inactive') },
         { header: 'Created', render: (row) => new Date(row.createdAt).toLocaleDateString() },
@@ -193,26 +230,36 @@ export function ProductsPage() {
       form={
         <form noValidate onSubmit={handleSubmit((values) => createProduct.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
-            SKU
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('sku')} />
+            SKU *
+            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="e.g. RAW-PLASTIC-01" {...register('sku')} />
             {errors.sku && <span className="text-xs text-danger">{errors.sku.message}</span>}
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Name
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('name')} />
+            Name *
+            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="e.g. Polypropylene Plastic Granules" {...register('name')} />
             {errors.name && <span className="text-xs text-danger">{errors.name.message}</span>}
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Unit of measure
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="PCS" {...register('unitOfMeasure')} />
-            {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
+            Inventory Classification (Item Type) *
+            <select className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('itemType')}>
+              <option value="FG">📦 Finished Goods (FG) - Ready to sell</option>
+              <option value="RAW">🧱 Raw Material (RAW) - Production input</option>
+              <option value="WIP">⚙️ Work In Progress (WIP) - Assembly floor</option>
+              <option value="SPARE">🔧 Spares & Consumables (SPARE) - Maintenance</option>
+              <option value="TRAD">🏷️ Resale Goods (TRAD) - Direct trading</option>
+            </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
+            Unit of measure *
+            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="PCS / KG / MTR" {...register('unitOfMeasure')} />
+            {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             Description (optional)
             <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('description')} />
           </label>
           <div className="col-span-2">
-            <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create product'}</Button>
+            <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create Product SKU'}</Button>
           </div>
         </form>
       }

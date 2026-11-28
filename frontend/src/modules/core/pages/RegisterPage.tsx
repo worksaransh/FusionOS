@@ -68,7 +68,12 @@ export function RegisterPage() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      baseCurrency: 'INR',
+    },
+  });
 
   const registerCompanyAndOwner = useMutation({
     mutationFn: async (values: FormValues) => {
@@ -183,7 +188,19 @@ export function RegisterPage() {
 
           <label className="flex flex-col gap-1 text-sm">
             Base currency
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="USD" {...register('baseCurrency')} />
+            <select
+              className="rounded-md border border-border bg-surface px-2 py-1.5"
+              {...register('baseCurrency')}
+            >
+              <option value="INR">INR (₹ - Indian Rupee)</option>
+              <option value="USD">USD ($ - US Dollar)</option>
+              <option value="EUR">EUR (€ - Euro)</option>
+              <option value="GBP">GBP (£ - British Pound)</option>
+              <option value="AED">AED (د.إ - UAE Dirham)</option>
+              <option value="SGD">SGD (S$ - Singapore Dollar)</option>
+              <option value="CAD">CAD (C$ - Canadian Dollar)</option>
+              <option value="AUD">AUD (A$ - Australian Dollar)</option>
+            </select>
             {errors.baseCurrency && <span role="alert" className="text-xs text-danger">{errors.baseCurrency.message}</span>}
           </label>
 

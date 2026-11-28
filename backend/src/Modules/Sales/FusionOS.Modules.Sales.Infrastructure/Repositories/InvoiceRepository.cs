@@ -96,4 +96,10 @@ public sealed class InvoiceRepository : IInvoiceRepository
 
     public Task<int> CountByCustomerAsync(Guid customerId, CancellationToken cancellationToken = default) =>
         _context.Invoices.CountAsync(i => i.CustomerId == customerId, cancellationToken);
+
+    public async Task<IReadOnlyList<Invoice>> ListIssuedAsync(Guid companyId, CancellationToken cancellationToken = default) =>
+        await _context.Invoices
+            .Include(i => i.Lines)
+            .Where(i => i.CompanyId == companyId && i.Status == InvoiceStatus.Issued)
+            .ToListAsync(cancellationToken);
 }

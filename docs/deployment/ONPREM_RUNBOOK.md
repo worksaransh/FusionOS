@@ -30,6 +30,19 @@ genuinely different deployment shape, not a shortcut for §1:
 - PostgreSQL is **not** bundled — the installer's wizard prompts for host/port/database/username/password
   (defaulting to a local `fusionos`/`fusionos` setup) and writes `appsettings.Production.json` with that
   connection string plus a freshly generated `Jwt:SigningKey` (48 random characters, unique per install).
+- **The app runs as a supervised Windows Service, not a bare foreground process** (fixed this session — a
+  real gap discovered live: a crashed or manually-closed process previously took the whole app down with a
+  confusing "Bad Gateway" from anything proxying to it, and nothing recovered until a human noticed).
+  `Program.cs` calls `builder.Host.UseWindowsService()` — a no-op outside an actual Windows-Service context, so
+  the same published binary works unchanged for `dotnet run`/Docker too. `installer/install-service.ps1` (run
+  unconditionally during install via `[Run]`, before the "open in browser" step) registers the exe as a service
+  named `FusionOS`, sets it to start automatically on boot, and configures SCM's failure-recovery policy
+  (`sc.exe failure ... actions= restart/5000/restart/15000/restart/60000`) so a crash restarts it automatically
+  with escalating backoff — the .NET-on-Windows equivalent of the supervisor process a serious production ERP
+  runs behind (e.g. Frappe/ERPNext's own nginx+supervisor+gunicorn stack). `installer/launcher.bat`/
+  `stop-fusionos.bat` were updated to start/stop that service via `net start`/`net stop` rather than launching
+  or `taskkill`-ing the process directly — killing the process directly while the service registration still
+  exists would just look like a crash to SCM and trigger an unwanted auto-restart instead of actually stopping.
 
 **Building the installer:** `powershell -File scripts/build-windows-installer.ps1` from the repo root —
 publishes the API host self-contained for `win-x64`, builds the frontend into that publish folder's
@@ -48,9 +61,18 @@ serve `/` — it fell through the whole pipeline and hit the global auth policy 
 fixed by binding both middlewares and the SPA fallback route to an explicit `PhysicalFileProvider` over the
 computed `wwwroot` path instead of relying on that convention.
 
-**Uninstall / stop:** Start Menu → FusionOS → Stop FusionOS (or Uninstall FusionOS, which also stops the
-running process first via `taskkill`). The installed Postgres database is never touched by uninstall — only
-the application files are removed.
+**Uninstall / stop:** Start Menu → FusionOS → Stop FusionOS (stops the `FusionOS` service via `net stop`), or
+Uninstall FusionOS, which runs `installer/uninstall-service.ps1` to stop and unregister the service before the
+application files are removed — so uninstalling never leaves an orphaned service pointing at a deleted exe.
+The installed Postgres database is never touched by uninstall.
+
+**Verification note on the service-supervision fix:** confirmed the code compiles, runs unchanged as a normal
+console process in dev (`UseWindowsService()` is a documented no-op outside an actual Windows-Service launch
+context), and that `New-Service`/`sc.exe failure` are the correct, standard mechanism for this. Could not
+personally run the live "kill the process, confirm SCM restarts it" test in this development environment —
+creating a Windows Service requires admin elevation this sandbox's shell doesn't hold. The real installer
+already runs elevated (`PrivilegesRequired=admin` in `FusionOS.iss`), so this is expected to work for an actual
+install; worth a manual confirm on a real Windows admin session before relying on it in production.
 
 ## 1. The on-prem stack
 

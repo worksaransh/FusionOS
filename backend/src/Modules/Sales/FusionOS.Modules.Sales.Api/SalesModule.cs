@@ -1,5 +1,7 @@
 using FusionOS.BuildingBlocks.Application;
+using FusionOS.BuildingBlocks.Application.Abstractions;
 using FusionOS.BuildingBlocks.Application.Modularity;
+using FusionOS.Modules.Sales.Application.Invoices.Services;
 using FusionOS.BuildingBlocks.EventBus;
 using FusionOS.BuildingBlocks.Infrastructure.Persistence;
 using FusionOS.Modules.Sales.Application.IntegrationEvents.Consumers;
@@ -15,7 +17,6 @@ using FusionOS.Modules.Sales.Application.Invoices.Contracts;
 using FusionOS.Modules.Sales.Application.PortalUsers.Contracts;
 using FusionOS.Modules.Sales.Application.PriceLists.Contracts;
 using FusionOS.Modules.Sales.Application.Quotations.Contracts;
-using FusionOS.Modules.Sales.Application.Invoices.Contracts;
 using FusionOS.Modules.Sales.Application.Returns.Contracts;
 using FusionOS.Modules.Sales.Application.SalesOrders.Contracts;
 using FusionOS.Modules.Sales.Application.Settings.Contracts;
@@ -44,6 +45,7 @@ public sealed class SalesModule : IModule
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ISalesOrderRepository, SalesOrderRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<ISalesInvoiceReadService, SalesInvoiceReadService>();
         services.AddScoped<IDispatchRepository, DispatchRepository>();
         services.AddScoped<ICreditNoteRepository, CreditNoteRepository>();
         services.AddScoped<IQuotationRepository, QuotationRepository>();

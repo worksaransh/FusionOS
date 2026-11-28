@@ -64,7 +64,8 @@ export function SuppliersPage() {
     mutationFn: (values: FormValues) => apiClient.post<SupplierDto>('/procurement/suppliers', { companyId, ...values }),
     onSuccess: () => {
       reset();
-      queryClient.invalidateQueries({ queryKey: ['suppliers', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['supplier-options'] });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.problem.errors) {
@@ -81,7 +82,10 @@ export function SuppliersPage() {
   // `delete` verb by design, see 08_API_STANDARDS.md).
   const deactivateSupplier = useMutation({
     mutationFn: (supplierId: string) => apiClient.post<SupplierDto>(`/procurement/suppliers/${supplierId}/deactivate`, { companyId }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['suppliers', companyId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['supplier-options'] });
+    },
   });
 
   if (!companyId) {

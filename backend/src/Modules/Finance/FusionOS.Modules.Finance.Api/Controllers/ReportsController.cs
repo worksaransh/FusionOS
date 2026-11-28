@@ -1,5 +1,6 @@
 using FusionOS.Modules.Finance.Application.Reports.Queries.GetApAgingReport;
 using FusionOS.Modules.Finance.Application.Reports.Queries.GetArAgingReport;
+using FusionOS.Modules.Finance.Application.Reports.Queries.GetArPostingReconciliation;
 using FusionOS.Modules.Finance.Application.Reports.Queries.GetBalanceSheetReport;
 using FusionOS.Modules.Finance.Application.Reports.Queries.GetCashFlowStatementReport;
 using FusionOS.Modules.Finance.Application.Reports.Queries.GetConsolidatedTrialBalance;
@@ -26,6 +27,19 @@ public sealed class ReportsController : ControllerBase
     public async Task<IActionResult> GetArAging([FromQuery] Guid companyId, [FromQuery] DateTimeOffset? fromDate, [FromQuery] DateTimeOffset? toDate, CancellationToken cancellationToken)
     {
         var result = await _sender.Send(new GetArAgingReportQuery(companyId, fromDate, toDate), cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Finds an Issued Sales invoice with no corresponding Finance AR ledger entry - see
+    /// GetArPostingReconciliationQuery's doc comment for why this exists (a real, discovered
+    /// silent-failure mode when the InvoiceIssued event never reaches Finance's consumer).
+    /// </summary>
+    [HttpGet("ar-posting-reconciliation")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetArPostingReconciliation([FromQuery] Guid companyId, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new GetArPostingReconciliationQuery(companyId), cancellationToken);
         return Ok(result);
     }
 

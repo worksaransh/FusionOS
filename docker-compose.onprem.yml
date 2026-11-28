@@ -78,8 +78,10 @@ services:
       - "5000:8080"
     environment:
       # CHANGE these for a real deployment — see the "Secrets" note above and
-      # docs/deployment/ONPREM_RUNBOOK.md.
-      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=fusionos;Username=fusionos;Password=fusionos"
+      # docs/deployment/ONPREM_RUNBOOK.md. SSL Mode=Prefer opportunistically
+      # upgrades to TLS without hard-failing on-prem installs that haven't
+      # configured Postgres TLS - see GAP_ANALYSIS.md A.8.20.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=fusionos;Username=fusionos;Password=fusionos;SSL Mode=Prefer"
       Jwt__SigningKey: "REPLACE-ME-with-a-real-secret-before-any-non-local-deploy"
       # Left pointed at the "kafka" hostname on purpose: if the kafka profile
       # isn't enabled there's simply no such host, the event bus's connection

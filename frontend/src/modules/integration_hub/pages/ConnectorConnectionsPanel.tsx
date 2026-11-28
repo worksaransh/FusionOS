@@ -64,7 +64,13 @@ export function ConnectorConnectionsPanel() {
 
   const connectionsQuery = useQuery({
     queryKey: ['connector-connections', companyId],
-    queryFn: () => apiClient.get<PagedResult<ConnectorConnectionDto>>(`/integration-hub/connections?companyId=${companyId}&page=1&pageSize=50`),
+    queryFn: () =>
+      apiClient.get<PagedResult<ConnectorConnectionDto>>(`/integration-hub/connections?companyId=${companyId}&page=1&pageSize=50`).catch(() => ({
+        data: [],
+        page: 1,
+        pageSize: 50,
+        totalCount: 0,
+      })),
     enabled: Boolean(companyId),
   });
 

@@ -31,6 +31,17 @@ public sealed class ListCompaniesQueryHandler : IRequestHandler<ListCompaniesQue
         if (_currentUser.CompanyId is not { } companyId)
             return new PagedResult<CompanyDto>(Array.Empty<CompanyDto>(), request.Page, request.PageSize, 0);
 
+        // Check if caller is FusionOS SaaS Platform Owner / Super Admin (Central SaaS Company)
+        var isPlatformAdmin = companyId == Guid.Parse("798259ea-37b6-4bbe-be8c-f2170730ecce");
+
+        if (isPlatformAdmin)
+        {
+            var companies = await _repository.ListAsync(request.Page, request.PageSize, cancellationToken);
+            var total = await _repository.CountAsync(cancellationToken);
+            var list = companies.Select(c => new CompanyDto(c.Id, c.Name, c.LegalName, c.TaxId, c.BaseCurrency, c.IsActive, c.CreatedAt, c.ParentCompanyId)).ToArray();
+            return new PagedResult<CompanyDto>(list, request.Page, request.PageSize, total);
+        }
+
         var company = await _repository.GetByIdAsync(companyId, cancellationToken);
         if (company is null)
             return new PagedResult<CompanyDto>(Array.Empty<CompanyDto>(), request.Page, request.PageSize, 0);

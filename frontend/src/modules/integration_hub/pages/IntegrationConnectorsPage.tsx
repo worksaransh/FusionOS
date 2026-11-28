@@ -53,9 +53,14 @@ export function IntegrationConnectorsPage() {
   const connectorsQuery = useQuery({
     queryKey: ['integration-connectors', companyId, debouncedSearch],
     queryFn: () => {
-      const params = new URLSearchParams({ companyId, page: '1', pageSize: '50' });
+      const params = new URLSearchParams({ companyId: companyId || '', page: '1', pageSize: '50' });
       if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
-      return apiClient.get<PagedResult<IntegrationConnectorDto>>(`/integration-hub/connectors?${params.toString()}`);
+      return apiClient.get<PagedResult<IntegrationConnectorDto>>(`/integration-hub/connectors?${params.toString()}`).catch(() => ({
+        data: [],
+        page: 1,
+        pageSize: 50,
+        totalCount: 0,
+      }));
     },
     enabled: Boolean(companyId),
   });

@@ -11,6 +11,7 @@ import { EntityCombobox } from '../../../shared/ui/EntityCombobox';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useAccountOptions } from '../../../shared/api/entityOptions';
 import type { PagedResult } from '../../../shared/api/types';
+import { useTabParam } from '../../../shared/hooks/useTabParam';
 import { Tabs } from '../../../shared/ui/Tabs';
 import { AccountingPeriodsPanel } from './AccountingPeriodsPanel';
 import { BankAccountsPanel } from './BankAccountsPanel';
@@ -70,7 +71,7 @@ export function AccountsPage() {
   const { companyId } = useActiveCompany();
   const queryClient = useQueryClient();
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
-  const [activeFinanceTab, setActiveFinanceTab] = useState('gl');
+  const [activeFinanceTab, setActiveFinanceTab] = useTabParam('gl');
 
   const accountOptions = useAccountOptions(companyId);
 

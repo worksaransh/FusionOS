@@ -69,3 +69,6 @@ Thumbs.db
 *.log
 *.tmp
 temp/
+
+# Local dev admin credentials
+.local-admin-credentials.txt

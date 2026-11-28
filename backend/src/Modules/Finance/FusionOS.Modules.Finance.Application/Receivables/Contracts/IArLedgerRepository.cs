@@ -38,4 +38,13 @@ public interface IArLedgerRepository
     /// itself, same convention IJournalEntryRepository's balance methods use.
     /// </summary>
     Task<decimal> SumAmountInRangeAsync(Guid companyId, DateTimeOffset dateFrom, DateTimeOffset dateTo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every distinct InvoiceId that has at least one ledger entry (a charge, payment, or
+    /// credit note - any of the three implies a charge was recorded first) for this company.
+    /// Backs GetArPostingReconciliationQueryHandler's "did this Issued invoice ever actually
+    /// get an AR entry" check - see ISalesInvoiceReadService's doc comment for why this check
+    /// exists.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> ListDistinctInvoiceIdsAsync(Guid companyId, CancellationToken cancellationToken = default);
 }

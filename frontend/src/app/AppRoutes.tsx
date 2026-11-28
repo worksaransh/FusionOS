@@ -5,6 +5,7 @@ import { RequireAuth } from './RequireAuth';
 import { RequirePermission } from './RequirePermission';
 import { useAuthStore } from '../shared/auth/authStore';
 import { LoginPage } from '../modules/core/pages/LoginPage';
+import { PlatformAdminLoginPage } from '../modules/core/pages/PlatformAdminLoginPage';
 import { RegisterPage } from '../modules/core/pages/RegisterPage';
 import { PortalLoginPage } from '../portal/PortalLoginPage';
 import { PortalLayout } from '../portal/PortalLayout';
@@ -48,6 +49,16 @@ const RecommendationsPage = lazy(() => import('../modules/ai/pages/Recommendatio
 const PluginListingsPage = lazy(() => import('../modules/marketplace/pages/PluginListingsPage').then((m) => ({ default: m.PluginListingsPage })));
 const IntegrationConnectorsPage = lazy(() => import('../modules/integration_hub/pages/IntegrationConnectorsPage').then((m) => ({ default: m.IntegrationConnectorsPage })));
 const UserProfilePage = lazy(() => import('../modules/core/pages/UserProfilePage').then((m) => ({ default: m.UserProfilePage })));
+const SalesOrderEntryPage = lazy(() => import('../modules/sales/pages/SalesOrderEntryPage').then((m) => ({ default: m.SalesOrderEntryPage })));
+const BillingPage = lazy(() => import('../modules/sales/pages/BillingPage').then((m) => ({ default: m.BillingPage })));
+const PurchaseOrderEntryPage = lazy(() => import('../modules/procurement/pages/PurchaseOrderEntryPage').then((m) => ({ default: m.PurchaseOrderEntryPage })));
+const MigoPage = lazy(() => import('../modules/inventory/pages/MigoPage').then((m) => ({ default: m.MigoPage })));
+const CompanyProfilePage = lazy(() => import('../modules/core/pages/CompanyProfilePage').then((m) => ({ default: m.CompanyProfilePage })));
+const PlatformDeveloperDashboardPage = lazy(() => import('../modules/core/pages/PlatformDeveloperDashboardPage').then((m) => ({ default: m.PlatformDeveloperDashboardPage })));
+const OnboardingExecutivePage = lazy(() => import('../modules/core/pages/OnboardingExecutivePage').then((m) => ({ default: m.OnboardingExecutivePage })));
+const ModuleActivationStorePage = lazy(() => import('../modules/core/pages/ModuleActivationStorePage').then((m) => ({ default: m.ModuleActivationStorePage })));
+// TeamManagementPage / TeamWorkspaceDashboardPage intentionally not routed to a
+// rendered page below - see the redirect at /core/teams and /team-workspace.
 
 function RouteFallback() {
   return <p className="p-6 text-sm text-text-muted">Loading…</p>;
@@ -124,6 +135,7 @@ export function AppRoutes() {
         <Route path="/contact" element={<Suspense fallback={<RouteFallback />}><ContactPage /></Suspense>} />
       </Route>
 
+      <Route path="/admin/login" element={<PlatformAdminLoginPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/portal/login" element={<PortalLoginPage />} />
@@ -195,6 +207,55 @@ export function AppRoutes() {
             }
           />
           <Route
+            path="/core/company-profile"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <CompanyProfilePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/company-profile"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <CompanyProfilePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin/platform"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <PlatformDeveloperDashboardPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/onboarding"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <OnboardingExecutivePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/core/feature-store"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ModuleActivationStorePage />
+              </Suspense>
+            }
+          />
+          {/* Team Accounts & Roles / Team Workspaces: the pages behind these routes
+              stored team/permission config in localStorage only and never touched
+              real RBAC, with some workspace tabs showing permanently hardcoded
+              numbers. Redirecting rather than deleting keeps the option open to
+              rebuild them on real endpoints later (see docs/compliance/iso27001
+              remediation plan, Tier 0.3). Real per-user permission management
+              lives at /core/roles today. */}
+          <Route path="/core/teams" element={<Navigate to="/core/roles" replace />} />
+          <Route path="/team-workspace" element={<Navigate to="/dashboard" replace />} />
+          <Route
             path="/core/feature-flags"
             element={
               <RequirePermission permission="core.feature-flag.read">
@@ -221,11 +282,51 @@ export function AppRoutes() {
             }
           />
           <Route
+            path="/inventory/migo"
+            element={
+              <RequirePermission permission="warehouse.warehouse.read">
+                <Suspense fallback={<RouteFallback />}>
+                  <MigoPage />
+                </Suspense>
+              </RequirePermission>
+            }
+          />
+          <Route
             path="/inventory"
             element={
               <RequirePermission permission="inventory.product.read">
                 <Suspense fallback={<RouteFallback />}>
                   <ProductsPage />
+                </Suspense>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/sales/orders"
+            element={
+              <RequirePermission permission="sales.customer.read">
+                <Suspense fallback={<RouteFallback />}>
+                  <SalesOrderEntryPage />
+                </Suspense>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/sales/billing"
+            element={
+              <RequirePermission permission="sales.customer.read">
+                <Suspense fallback={<RouteFallback />}>
+                  <BillingPage />
+                </Suspense>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/procurement/orders"
+            element={
+              <RequirePermission permission="procurement.supplier.read">
+                <Suspense fallback={<RouteFallback />}>
+                  <PurchaseOrderEntryPage />
                 </Suspense>
               </RequirePermission>
             }

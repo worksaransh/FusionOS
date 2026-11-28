@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
@@ -11,6 +11,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader';
 import { BranchesPanel } from './BranchesPanel';
 import { DepartmentsPanel } from './DepartmentsPanel';
 import { useAuthStore } from '../../../shared/auth/authStore';
+import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 
 /**
  * The one real, end-to-end vertical slice in this scaffold: create + list
@@ -65,6 +66,8 @@ interface PagedResult<T> {
 }
 
 export function CompaniesPage() {
+  const navigate = useNavigate();
+  const setCompanyId = useActiveCompany((s) => s.setCompanyId);
   const queryClient = useQueryClient();
   const [editingCompanyId, setEditingCompanyId] = useState<string | null>(null);
   const hasPermission = useAuthStore((s) => s.hasPermission);
@@ -82,7 +85,12 @@ export function CompaniesPage() {
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<CreateCompanyForm>({ resolver: zodResolver(createCompanySchema) });
+  } = useForm<CreateCompanyForm>({
+    resolver: zodResolver(createCompanySchema),
+    defaultValues: {
+      baseCurrency: 'INR',
+    },
+  });
 
   const createCompany = useMutation({
     mutationFn: (values: CreateCompanyForm) => apiClient.post<CompanyDto>('/core/companies', values),
@@ -151,7 +159,19 @@ export function CompaniesPage() {
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Base currency
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="USD" {...register('baseCurrency')} />
+            <select
+              className="rounded-md border border-border bg-surface px-2 py-1.5"
+              {...register('baseCurrency')}
+            >
+              <option value="INR">INR (₹ - Indian Rupee)</option>
+              <option value="USD">USD ($ - US Dollar)</option>
+              <option value="EUR">EUR (€ - Euro)</option>
+              <option value="GBP">GBP (£ - British Pound)</option>
+              <option value="AED">AED (د.إ - UAE Dirham)</option>
+              <option value="SGD">SGD (S$ - Singapore Dollar)</option>
+              <option value="CAD">CAD (C$ - Canadian Dollar)</option>
+              <option value="AUD">AUD (A$ - Australian Dollar)</option>
+            </select>
             {errors.baseCurrency && <span className="text-xs text-danger">{errors.baseCurrency.message}</span>}
           </label>
           <label className="flex flex-col gap-1 text-sm">
@@ -193,6 +213,16 @@ export function CompaniesPage() {
                   <td className="py-2">{new Date(company.createdAt).toLocaleDateString()}</td>
                   <td className="py-2">
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setCompanyId(company.id);
+                          navigate('/dashboard');
+                        }}
+                        className="text-xs font-semibold text-primary border-primary/30 hover:bg-primary/10"
+                      >
+                        Inspect Tenant Data
+                      </Button>
                       {canUpdate && (
                         <Button variant="secondary" onClick={() => setEditingCompanyId(company.id)}>
                           Edit
@@ -206,9 +236,6 @@ export function CompaniesPage() {
                         >
                           {deactivateCompany.isPending ? 'Deactivating…' : 'Deactivate'}
                         </Button>
-                      )}
-                      {!canUpdate && !canDeactivate && (
-                        <span className="text-xs text-text-muted">No actions available</span>
                       )}
                     </div>
                   </td>

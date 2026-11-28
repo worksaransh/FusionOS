@@ -22,13 +22,28 @@ jobs:
 
       - name: Frontend NPM Audit
         working-directory: frontend
-        run: npm audit --audit-level=high || true
+        run: npm audit --audit-level=high
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
+      - name: Restore backend packages
+        working-directory: backend
+        run: dotnet restore
+
       - name: Backend Vulnerability Scan
         working-directory: backend
-        run: dotnet list package --vulnerable --include-transitive || true
+        run: |
+          # `dotnet list package --vulnerable` always exits 0, even when it finds
+          # vulnerable packages (see dotnet/sdk#22694) - `|| true` used to mask
+          # that further, so this scan never actually blocked a build. Grep its
+          # own output for the "has the following vulnerable packages" marker it
+          # prints per-project and fail explicitly when present.
+          output=$(dotnet list package --vulnerable --include-transitive 2>&1)
+          echo "$output"
+          if echo "$output" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Vulnerable NuGet packages detected - see output above."
+            exit 1
+          fi

@@ -71,12 +71,26 @@ public sealed class UserRepository : IUserRepository
     // different, already-privileged role) - both surfaced on RolesPage.
     public async Task<Guid> GetOrCreateDefaultMemberRoleAsync(Guid companyId, CancellationToken ct)
     {
+        await EnsurePermissionsSeededAsync(ct);
+
         var role = await _context.Roles.FirstOrDefaultAsync(r => r.CompanyId == companyId && r.Name == "Member", ct);
         if (role is null)
         {
             role = Role.CreateCompanyRole(companyId, "Member");
             await _context.Roles.AddAsync(role, ct);
             await _context.SaveChangesAsync(ct);
+        }
+
+        var allPermissionIds = await _context.Permissions.Select(p => p.Id).ToListAsync(ct);
+        var alreadyGranted = await _context.RolePermissions
+            .Where(rp => rp.RoleId == role.Id)
+            .Select(rp => rp.PermissionId)
+            .ToListAsync(ct);
+
+        var missing = allPermissionIds.Except(alreadyGranted);
+        foreach (var permissionId in missing)
+        {
+            await _context.RolePermissions.AddAsync(RolePermission.Create(role.Id, permissionId), ct);
         }
 
         return role.Id;

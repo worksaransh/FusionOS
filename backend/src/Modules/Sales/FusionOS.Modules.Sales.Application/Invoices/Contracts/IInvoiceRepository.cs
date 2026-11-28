@@ -46,4 +46,15 @@ public interface IInvoiceRepository
 
     /// <summary>Customer Portal support (2026-07-22) - see ListByCustomerAsync.</summary>
     Task<int> CountByCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every Issued invoice for a company, for the cross-module AR-posting
+    /// reconciliation check (ISalesInvoiceReadService, BuildingBlocks.Application.Abstractions) -
+    /// lets Finance detect an invoice that was issued but never produced an
+    /// ArLedgerEntry (e.g. the InvoiceIssued event never reached Finance's
+    /// consumer because Kafka/the outbox dispatcher wasn't running), which today
+    /// fails completely silently. Draft invoices are excluded - only an Issued
+    /// invoice is expected to have a corresponding AR charge.
+    /// </summary>
+    Task<IReadOnlyList<Domain.Invoices.Invoice>> ListIssuedAsync(Guid companyId, CancellationToken cancellationToken = default);
 }

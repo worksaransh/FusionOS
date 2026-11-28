@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
+import { useTabParam } from '../../../shared/hooks/useTabParam';
 import { Tabs } from '../../../shared/ui/Tabs';
 import { ZonesPanel } from './ZonesPanel';
 import { RacksPanel } from './RacksPanel';
@@ -48,7 +49,7 @@ export function WarehousesPage() {
   const { companyId } = useActiveCompany();
   const queryClient = useQueryClient();
   const [editingWarehouseId, setEditingWarehouseId] = useState<string | null>(null);
-  const [activeWarehouseTab, setActiveWarehouseTab] = useState('locations');
+  const [activeWarehouseTab, setActiveWarehouseTab] = useTabParam('locations');
 
   const warehousesQuery = useQuery({
     queryKey: ['warehouses', companyId],
