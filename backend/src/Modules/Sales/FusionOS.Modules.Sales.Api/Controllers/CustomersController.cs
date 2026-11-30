@@ -1,3 +1,4 @@
+using FusionOS.Modules.Sales.Application.Customers.Commands.SetCustomerGst;
 using System.Text;
 using FusionOS.BuildingBlocks.Application.Csv;
 using FusionOS.Modules.Sales.Application.Customers.Commands.AssignPriceList;
@@ -104,6 +105,13 @@ public sealed class CustomersController : ControllerBase
         var result = await _sender.Send(command, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, result);
     }
+
+    /// <summary>GST registration: GSTIN (registered buyer, B2B) or just the state (unregistered, B2C place of supply).</summary>
+    [HttpPut("{id:guid}/gst")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetGst(Guid id, [FromBody] SetGstRequest request, CancellationToken cancellationToken) =>
+        Ok(await _sender.Send(new SetCustomerGstCommand(request.CompanyId, id, request.Gstin, request.StateCode), cancellationToken));
 }
 
 public sealed record UpdateCustomerRequest(Guid CompanyId, string Name, string? ContactEmail, decimal CreditLimit);
@@ -111,3 +119,5 @@ public sealed record UpdateCustomerRequest(Guid CompanyId, string Name, string? 
 public sealed record AssignPriceListRequest(Guid CompanyId, Guid? PriceListId);
 
 public sealed record CreatePortalUserRequest(Guid CompanyId, string Email, string Password);
+
+public sealed record SetGstRequest(Guid CompanyId, string? Gstin, string? StateCode);

@@ -23,6 +23,6 @@ public sealed class DeactivateSupplierCommandHandler : IRequestHandler<Deactivat
         supplier.Deactivate();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt);
+        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt, Gstin: supplier.Gstin, StateCode: supplier.StateCode);
     }
 }

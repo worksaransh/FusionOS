@@ -22,6 +22,6 @@ public sealed class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustome
         customer.UpdateDetails(request.Name, request.ContactEmail, request.CreditLimit);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new CustomerDto(customer.Id, customer.Name, customer.Code, customer.ContactEmail, customer.CreditLimit, customer.IsActive, customer.CreatedAt, customer.PriceListId);
+        return new CustomerDto(customer.Id, customer.Name, customer.Code, customer.ContactEmail, customer.CreditLimit, customer.IsActive, customer.CreatedAt, customer.PriceListId, Gstin: customer.Gstin, StateCode: customer.StateCode);
     }
 }

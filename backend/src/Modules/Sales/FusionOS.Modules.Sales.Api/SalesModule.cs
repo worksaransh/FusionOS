@@ -44,6 +44,7 @@ public sealed class SalesModule : IModule
 
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ISalesOrderRepository, SalesOrderRepository>();
+        services.AddScoped<FusionOS.Modules.Sales.Application.ChannelOrders.IChannelOrderRepository, FusionOS.Modules.Sales.Infrastructure.Repositories.ChannelOrderRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<ISalesInvoiceReadService, SalesInvoiceReadService>();
         services.AddScoped<IDispatchRepository, DispatchRepository>();

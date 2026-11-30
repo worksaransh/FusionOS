@@ -17,5 +17,6 @@ public static class ProductMapper
         product.Variants
             .Select(v => new ProductVariantDto(v.Id, v.VariantSku, v.Attributes, v.IsActive))
             .ToList(),
-        product.Barcode);
+        product.Barcode,
+        product.HsnCode);
 }

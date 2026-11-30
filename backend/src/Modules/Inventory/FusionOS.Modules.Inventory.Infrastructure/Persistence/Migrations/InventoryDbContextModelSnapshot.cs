@@ -507,6 +507,10 @@ namespace FusionOS.Modules.Inventory.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("HsnCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 

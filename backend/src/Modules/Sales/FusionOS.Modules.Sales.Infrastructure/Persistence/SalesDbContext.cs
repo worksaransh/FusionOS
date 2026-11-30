@@ -35,6 +35,7 @@ public sealed class SalesDbContext : BaseDbContext
     public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
     public DbSet<CustomerPortalUser> CustomerPortalUsers => Set<CustomerPortalUser>();
     public DbSet<GstComplianceSettings> GstComplianceSettings => Set<GstComplianceSettings>();
+    public DbSet<FusionOS.Modules.Sales.Domain.ChannelOrders.ChannelOrder> ChannelOrders => Set<FusionOS.Modules.Sales.Domain.ChannelOrders.ChannelOrder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

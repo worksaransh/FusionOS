@@ -14,6 +14,6 @@ public sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByI
         var customer = await _repository.GetByIdAsync(request.CompanyId, request.CustomerId, cancellationToken)
             ?? throw new KeyNotFoundException($"Customer '{request.CustomerId}' was not found.");
 
-        return new CustomerDto(customer.Id, customer.Name, customer.Code, customer.ContactEmail, customer.CreditLimit, customer.IsActive, customer.CreatedAt, customer.PriceListId);
+        return new CustomerDto(customer.Id, customer.Name, customer.Code, customer.ContactEmail, customer.CreditLimit, customer.IsActive, customer.CreatedAt, customer.PriceListId, Gstin: customer.Gstin, StateCode: customer.StateCode);
     }
 }

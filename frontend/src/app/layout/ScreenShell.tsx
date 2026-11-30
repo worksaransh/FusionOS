@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, lazy } from 'react';
 import type { ComponentType } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -7,6 +7,23 @@ import { findScreen, screenPath, WORKFLOWS } from '../screens';
 
 const panelLoaders = import.meta.glob('../../modules/*/pages/*Panel.tsx') as Record<string, () => Promise<Record<string, ComponentType>>>;
 
+// One stable lazy component per panel file. Creating lazy() during render (or
+// in a memo keyed on a fresh object) gives React a new, never-loaded component
+// on every render; React Router navigates inside a transition, so React kept
+// showing the previous screen while waiting for it — the URL changed, the
+// screen didn't.
+const panelCache = new Map<string, ComponentType>();
+function panelComponent(moduleName: string, panel: string): ComponentType | null {
+  const key = `../../modules/${moduleName}/pages/${panel}.tsx`;
+  const cached = panelCache.get(key);
+  if (cached) return cached;
+  const loader = panelLoaders[key];
+  if (!loader) return null;
+  const component = lazy(() => loader().then((m) => ({ default: m[panel] })));
+  panelCache.set(key, component);
+  return component;
+}
+
 /** One workflow screen: step bar on top, the screen's panel, previous/next step below. */
 export function ScreenShell() {
   const { moduleName = '', screenSlug = '' } = useParams();
@@ -14,13 +31,7 @@ export function ScreenShell() {
   const hit = findScreen(moduleName, screenSlug);
   const workflow = WORKFLOWS[moduleName];
 
-  const Panel = useMemo(() => {
-    if (!hit?.screen.panel) return null;
-    const loader = panelLoaders[`../../modules/${moduleName}/pages/${hit.screen.panel}.tsx`];
-    if (!loader) return null;
-    const name = hit.screen.panel;
-    return lazy(() => loader().then((m) => ({ default: m[name] })));
-  }, [hit, moduleName]);
+  const Panel = hit?.screen.panel ? panelComponent(moduleName, hit.screen.panel) : null;
 
   if (!hit || !workflow || !Panel) return <Navigate to={workflow ? screenPath(moduleName, workflow.screens[0]) : '/dashboard'} replace />;
   if (!hasPermission(workflow.permission)) {

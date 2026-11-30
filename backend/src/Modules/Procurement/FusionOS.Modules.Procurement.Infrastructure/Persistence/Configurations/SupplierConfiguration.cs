@@ -8,6 +8,8 @@ public sealed class SupplierConfiguration : IEntityTypeConfiguration<Domain.Supp
     public void Configure(EntityTypeBuilder<Domain.Suppliers.Supplier> builder)
     {
         builder.ToTable("suppliers");
+        builder.Property(x => x.Gstin).HasMaxLength(15);
+        builder.Property(x => x.StateCode).HasMaxLength(2);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Code).HasMaxLength(30).IsRequired();

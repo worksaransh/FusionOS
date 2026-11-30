@@ -20,6 +20,8 @@ public sealed class Product : TenantAggregateRoot
     public string UnitOfMeasure { get; private set; } = default!;
     public bool IsActive { get; private set; } = true;
     public string? Barcode { get; private set; }
+    /// <summary>HSN (goods) or SAC (services) code, 4/6/8 digits — required on GST invoices and GSTR-1.</summary>
+    public string? HsnCode { get; private set; }
     public IReadOnlyList<ProductUnitOfMeasureConversion> UnitOfMeasureConversions => _unitOfMeasureConversions.AsReadOnly();
     public IReadOnlyList<ProductVariant> Variants => _variants.AsReadOnly();
 
@@ -149,5 +151,13 @@ public sealed class Product : TenantAggregateRoot
             throw new ArgumentException("Barcode must be 64 characters or fewer.", nameof(barcode));
 
         Barcode = trimmed;
+    }
+
+    public void SetHsnCode(string? hsnCode)
+    {
+        var code = string.IsNullOrWhiteSpace(hsnCode) ? null : hsnCode.Trim();
+        if (code is not null && !FusionOS.SharedKernel.Gst.IndianGst.IsValidHsn(code))
+            throw new ArgumentException("HSN/SAC code must be 4, 6 or 8 digits.", nameof(hsnCode));
+        HsnCode = code;
     }
 }

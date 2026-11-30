@@ -78,6 +78,7 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
       p('Discount rules', '1 · Customers & pricing', 'Automatic discount rules.', 'DiscountRulesPanel', 'discount-rules'),
       p('Quotations', '2 · Quote', 'Quote customers before an order.', 'QuotationsPanel', 'quotations'),
       x('Sales orders (VA01)', '3 · Order', 'Create and confirm sales orders.', '/sales/orders'),
+      p('Marketplace orders', '3 · Order', 'Import Shopify, Amazon, Flipkart, Meesho and Unicommerce order reports as sales orders.', 'ChannelOrderImportPanel', 'channel-orders'),
       p('Order register', '3 · Order', 'Full order list with backorder handling and automatic discounts.', 'SalesOrdersPanel', 'order-register'),
       p('Dispatches', '4 · Deliver', 'Dispatch confirmed orders from a warehouse.', 'DispatchesPanel', 'dispatches'),
       x('Billing (VF01)', '5 · Bill', 'Create, issue and e-invoice billing documents.', '/sales/billing'),
@@ -97,6 +98,7 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
       p('Exchange rates', '1 · Setup', 'Currency rates.', 'ExchangeRatesPanel', 'exchange-rates'),
       p('Tax jurisdictions', '2 · Tax setup', 'Jurisdictions (e.g. GST states).', 'TaxJurisdictionsPanel', 'tax-jurisdictions'),
       p('Tax rates', '2 · Tax setup', 'Rates per jurisdiction.', 'TaxRatesPanel', 'tax-rates'),
+      p('GST setup', '2 · Tax setup', 'Your GSTIN, GST slabs, customer/supplier GSTIN and product HSN — with a readiness check.', 'GstSetupPanel', 'gst-setup'),
       p('Journal entries', '3 · Post', 'Manual journal postings.', 'JournalEntriesPanel', 'journal-entries'),
       p('Recurring journals', '3 · Post', 'Journals that repeat on a schedule.', 'RecurringJournalEntriesPanel', 'recurring-journals'),
       p('Receivables', '4 · Subledgers', 'Customer invoices and receipts.', 'ReceivablesPanel', 'receivables'),
@@ -108,6 +110,8 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
       p('Financial statements', '6 · Reports', 'Balance sheet, P&L and trial balance.', 'FinancialStatementsPanel', 'statements'),
       p('Tax period summary', '6 · Reports', 'Tax collected and paid per period.', 'TaxPeriodSummaryPanel', 'tax-summary'),
       p('GST return summary', '6 · Reports', 'GST return figures.', 'GstReturnSummaryPanel', 'gst-returns'),
+      p('GSTR-1 return', '6 · Reports', 'Outward supplies (B2B, B2CL, B2CS, HSN) as GSTN JSON and Excel.', 'Gstr1Panel', 'gstr1'),
+      p('E-way bill', '6 · Reports', 'E-way bill JSON for bulk generation on the e-way bill portal.', 'EwayBillPanel', 'eway-bill'),
     ],
   },
   manufacturing: {
@@ -199,6 +203,7 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
       p('Installed plugins', '2 · Manage', 'Plugins installed for your company.', 'PluginInstallationsPanel', 'installations'),
       x('Channel SKU mapping', '3 · Sales channels', 'Map marketplace SKUs to FusionOS products.', '/inventory/channel-mapping'),
       x('Marketplace listing upload', '3 · Sales channels', 'Shopify / Amazon / Flipkart / Meesho upload files.', '/inventory/channel-listings'),
+      x('Marketplace orders', '3 · Sales channels', 'Import channel order reports as sales orders.', '/sales/channel-orders'),
     ],
   },
   integration_hub: {

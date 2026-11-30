@@ -16,7 +16,7 @@ public sealed class ListSuppliersQueryHandler : IRequestHandler<ListSuppliersQue
         var total = await _repository.CountAsync(request.CompanyId, request.Search, cancellationToken);
 
         var dtos = suppliers
-            .Select(s => new SupplierDto(s.Id, s.Name, s.Code, s.ContactEmail, s.ContactPhone, s.IsActive, s.CreatedAt))
+            .Select(s => new SupplierDto(s.Id, s.Name, s.Code, s.ContactEmail, s.ContactPhone, s.IsActive, s.CreatedAt, Gstin: s.Gstin, StateCode: s.StateCode))
             .ToList();
 
         return new PagedResult<SupplierDto>(dtos, request.Page, request.PageSize, total);

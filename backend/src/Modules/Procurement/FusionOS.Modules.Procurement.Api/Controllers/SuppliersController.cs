@@ -1,3 +1,4 @@
+using FusionOS.Modules.Procurement.Application.Suppliers.Commands.SetSupplierGst;
 using System.Text;
 using FusionOS.BuildingBlocks.Application.Csv;
 using FusionOS.Modules.Procurement.Application.Suppliers.Commands.CreateSupplier;
@@ -72,6 +73,15 @@ public sealed class SuppliersController : ControllerBase
         var result = await _sender.Send(new DeactivateSupplierCommand(companyId, id), cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>GST registration of the supplier (GSTIN or just the state).</summary>
+    [HttpPut("{id:guid}/gst")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetGst(Guid id, [FromBody] SetSupplierGstRequest request, CancellationToken cancellationToken) =>
+        Ok(await _sender.Send(new SetSupplierGstCommand(request.CompanyId, id, request.Gstin, request.StateCode), cancellationToken));
 }
 
 public sealed record UpdateSupplierRequest(Guid CompanyId, string Name, string? ContactEmail, string? ContactPhone);
+
+public sealed record SetSupplierGstRequest(Guid CompanyId, string? Gstin, string? StateCode);

@@ -23,6 +23,6 @@ public sealed class UpdateSupplierCommandHandler : IRequestHandler<UpdateSupplie
         supplier.UpdateDetails(request.Name, request.ContactEmail, request.ContactPhone);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt);
+        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt, Gstin: supplier.Gstin, StateCode: supplier.StateCode);
     }
 }

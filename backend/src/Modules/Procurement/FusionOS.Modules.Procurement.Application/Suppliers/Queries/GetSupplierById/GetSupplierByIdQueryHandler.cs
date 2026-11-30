@@ -14,6 +14,6 @@ public sealed class GetSupplierByIdQueryHandler : IRequestHandler<GetSupplierByI
         var supplier = await _repository.GetByIdAsync(request.CompanyId, request.SupplierId, cancellationToken)
             ?? throw new KeyNotFoundException($"Supplier '{request.SupplierId}' was not found.");
 
-        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt);
+        return new SupplierDto(supplier.Id, supplier.Name, supplier.Code, supplier.ContactEmail, supplier.ContactPhone, supplier.IsActive, supplier.CreatedAt, Gstin: supplier.Gstin, StateCode: supplier.StateCode);
     }
 }

@@ -1,3 +1,4 @@
+using FusionOS.Modules.Inventory.Application.Products.Commands.SetProductHsn;
 using System.Text;
 using FusionOS.BuildingBlocks.Application.Csv;
 using FusionOS.Modules.Inventory.Application.Attributes.Commands.AssignAttributeValueToVariant;
@@ -214,6 +215,13 @@ public sealed class ProductsController : ControllerBase
         await _sender.Send(new RemoveAttributeValueFromVariantCommand(request.CompanyId, id, variantId, assignmentId), cancellationToken);
         return Ok();
     }
+
+    /// <summary>Sets HSN/SAC codes on one or many products.</summary>
+    [HttpPut("hsn")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> SetHsn([FromBody] SetProductHsnRequest request, CancellationToken cancellationToken) =>
+        Ok(await _sender.Send(new SetProductHsnCommand(request.CompanyId, request.Items), cancellationToken));
 }
 
 /// <summary>Request body for product update — Id comes from the route, not the body.</summary>
@@ -236,3 +244,5 @@ public sealed record AssignProductBarcodeRequest(Guid CompanyId, string? Barcode
 
 /// <summary>Request body for assigning a structured AttributeValue to a variant.</summary>
 public sealed record AssignAttributeValueRequest(Guid CompanyId, Guid AttributeValueId);
+
+public sealed record SetProductHsnRequest(Guid CompanyId, IReadOnlyList<ProductHsnInput> Items);
