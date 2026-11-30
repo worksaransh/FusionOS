@@ -8,8 +8,6 @@ import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { PageHeader } from '../../../shared/ui/PageHeader';
-import { BranchesPanel } from './BranchesPanel';
-import { DepartmentsPanel } from './DepartmentsPanel';
 import { useAuthStore } from '../../../shared/auth/authStore';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 
@@ -264,8 +262,6 @@ export function CompaniesPage() {
         />
       )}
 
-      <BranchesPanel />
-      <DepartmentsPanel />
     </div>
   );
 }

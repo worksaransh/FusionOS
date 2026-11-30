@@ -10,8 +10,6 @@ import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import type { PagedResult } from '../../../shared/api/types';
-import { ConnectorConnectionsPanel } from './ConnectorConnectionsPanel';
-import { MigrationJobsPanel } from './MigrationJobsPanel';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -210,8 +208,6 @@ export function IntegrationConnectorsPage() {
         <p role="alert" className="mt-2 text-sm text-danger">Could not deactivate that connector.</p>
       )}
 
-      <ConnectorConnectionsPanel />
-      <MigrationJobsPanel />
     </div>
   );
 }

@@ -9,15 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
-import { SalesOrdersPanel } from './SalesOrdersPanel';
-import { InvoicesPanel } from './InvoicesPanel';
-import { DispatchesPanel } from './DispatchesPanel';
-import { CreditNotesPanel } from './CreditNotesPanel';
-import { SalesReturnsPanel } from './SalesReturnsPanel';
-import { QuotationsPanel } from './QuotationsPanel';
-import { PriceListsPanel, type PriceListDto } from './PriceListsPanel';
-import { CommissionsPanel } from './CommissionsPanel';
-import { DiscountRulesPanel } from './DiscountRulesPanel';
+import { type PriceListDto } from './PriceListsPanel';
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
@@ -173,15 +165,6 @@ export function CustomersPage() {
         />
       )}
 
-      <QuotationsPanel />
-      <SalesOrdersPanel />
-      <InvoicesPanel />
-      <DispatchesPanel />
-      <CreditNotesPanel />
-      <SalesReturnsPanel />
-      <PriceListsPanel />
-      <DiscountRulesPanel />
-      <CommissionsPanel />
     </div>
   );
 }

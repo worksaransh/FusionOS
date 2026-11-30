@@ -12,12 +12,6 @@ import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useDepartmentOptions, useEmployeeOptions } from '../../../shared/api/entityOptions';
 import type { PagedResult } from '../../../shared/api/types';
-import { AttendancePanel } from './AttendancePanel';
-import { LeaveBalancesPanel } from './LeaveBalancesPanel';
-import { LeaveRequestsPanel } from './LeaveRequestsPanel';
-import { OffboardingPanel } from './OffboardingPanel';
-import { OnboardingPanel } from './OnboardingPanel';
-import { PayrollPanel } from './PayrollPanel';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -390,12 +384,6 @@ export function EmployeesPage() {
         </Card>
       )}
 
-      <LeaveRequestsPanel />
-      <LeaveBalancesPanel />
-      <AttendancePanel />
-      <PayrollPanel />
-      <OnboardingPanel />
-      <OffboardingPanel />
     </div>
   );
 }

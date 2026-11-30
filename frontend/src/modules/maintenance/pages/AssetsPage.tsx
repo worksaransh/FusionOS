@@ -10,12 +10,6 @@ import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import type { PagedResult } from '../../../shared/api/types';
-import { MaintenanceRequestsPanel } from './MaintenanceRequestsPanel';
-import { MaintenanceSchedulesPanel } from './MaintenanceSchedulesPanel';
-import { MeterReadingsPanel } from './MeterReadingsPanel';
-import { DowntimeMetricsPanel } from './DowntimeMetricsPanel';
-import { MaintenanceDashboardPanel } from './MaintenanceDashboardPanel';
-import { ChecklistTemplatesPanel } from './ChecklistTemplatesPanel';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -111,7 +105,6 @@ export function AssetsPage() {
       <h1 className="mb-1 text-xl font-semibold text-text">Assets</h1>
       <p className="mb-4 text-sm text-text-muted">The machine register — Maintenance, Phase 5.</p>
 
-      <MaintenanceDashboardPanel />
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createAsset.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -219,11 +212,6 @@ export function AssetsPage() {
         />
       )}
 
-      <MaintenanceRequestsPanel />
-      <MaintenanceSchedulesPanel />
-      <MeterReadingsPanel />
-      <DowntimeMetricsPanel />
-      <ChecklistTemplatesPanel />
     </div>
   );
 }

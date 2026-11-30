@@ -9,16 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
-import { useTabParam } from '../../../shared/hooks/useTabParam';
-import { Tabs } from '../../../shared/ui/Tabs';
 import { BarcodeLabel } from '../../../shared/barcode/BarcodeLabel';
-import { StockLedgerPanel } from './StockLedgerPanel';
-import { InventoryValuationPanel } from './InventoryValuationPanel';
-import { ReservationsPanel } from './ReservationsPanel';
-import { TransfersPanel } from './TransfersPanel';
-import { BatchesPanel } from './BatchesPanel';
-import { SerialUnitsPanel } from './SerialUnitsPanel';
-import { AttributeDefinitionsPanel } from './AttributeDefinitionsPanel';
 import { useBrandStore } from '../../../shared/brand/brandStore';
 import { Tag } from 'lucide-react';
 import type { AttributeDefinitionDto, AttributeValueDto } from './AttributeDefinitionsPanel';
@@ -105,7 +96,6 @@ export function ProductsPage() {
   const activeBrandId = useBrandStore((s) => s.activeBrandId);
   const queryClient = useQueryClient();
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [activeInventoryTab, setActiveInventoryTab] = useTabParam('ledger');
   // Barcode/QR support (2026-07-21) — a barcode lookup can find a product outside the current
   // list page (products list is paginated), so the matched product is held here rather than
   // relying solely on `productsQuery`'s current page to contain it.
@@ -283,48 +273,6 @@ export function ProductsPage() {
           />
         </div>
       )}
-
-      <div className="mt-8 border-t border-border pt-6">
-        <h2 className="mb-4 text-lg font-bold text-text">Inventory Sub-Modules & Operations</h2>
-        <Tabs
-          tabs={[
-            { id: 'ledger', label: 'Stock Ledger & Valuation' },
-            { id: 'transfers', label: 'Transfers & Reservations' },
-            { id: 'tracking', label: 'Batches & Serials' },
-            { id: 'attributes', label: 'Attribute Schema' },
-          ]}
-          activeTab={activeInventoryTab}
-          onChange={setActiveInventoryTab}
-          className="mb-6"
-        />
-
-        {activeInventoryTab === 'ledger' && (
-          <div className="space-y-6">
-            <StockLedgerPanel />
-            <InventoryValuationPanel />
-          </div>
-        )}
-
-        {activeInventoryTab === 'transfers' && (
-          <div className="space-y-6">
-            <TransfersPanel />
-            <ReservationsPanel />
-          </div>
-        )}
-
-        {activeInventoryTab === 'tracking' && (
-          <div className="space-y-6">
-            <BatchesPanel />
-            <SerialUnitsPanel />
-          </div>
-        )}
-
-        {activeInventoryTab === 'attributes' && (
-          <div>
-            <AttributeDefinitionsPanel />
-          </div>
-        )}
-      </div>
     </div>
   );
 }

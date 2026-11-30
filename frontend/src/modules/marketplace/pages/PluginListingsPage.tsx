@@ -10,7 +10,6 @@ import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import type { PagedResult } from '../../../shared/api/types';
-import { PluginInstallationsPanel } from './PluginInstallationsPanel';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -204,7 +203,6 @@ export function PluginListingsPage() {
         <p role="alert" className="mt-2 text-sm text-danger">Could not delist that plugin.</p>
       )}
 
-      <PluginInstallationsPanel />
     </div>
   );
 }

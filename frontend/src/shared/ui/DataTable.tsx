@@ -1,7 +1,9 @@
 import React, { useState, useMemo, type ReactNode } from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, Download, Eye, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TableSkeleton } from './Skeleton';
 import { Button } from './Button';
+import { ExportMenu } from '../export/ExportMenu';
+import { downloadTable, exportFileBase, nodeToText, toExportCell, type ExportFormat } from '../export/exportTable';
 
 export interface DataTableColumn<T> {
   header: string;
@@ -23,6 +25,8 @@ interface DataTableProps<T> {
   enablePagination?: boolean;
   pageSizeDefault?: number;
   bulkActions?: (selectedRows: T[]) => ReactNode;
+  /** Export file name; defaults to the screen title. */
+  exportTitle?: string;
 }
 
 export function DataTable<T>({
@@ -38,6 +42,7 @@ export function DataTable<T>({
   enablePagination = true,
   pageSizeDefault = 10,
   bulkActions,
+  exportTitle,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortCol, setSortCol] = useState<string | null>(null);
@@ -121,25 +126,24 @@ export function DataTable<T>({
     setHiddenCols(next);
   };
 
-  const exportCSV = () => {
+  // Exports every filtered/sorted row (not just the current page) using what
+  // each cell actually shows: the raw accessorKey value when there is one,
+  // otherwise the text of the cell's rendered output. Action columns (empty
+  // header or "Actions") are left out.
+  const exportRows = async (format: ExportFormat) => {
     if (!sortedRows.length) return;
-    const visibleColumns = columns.filter((c) => !hiddenCols.has(c.header));
-    const headers = visibleColumns.map((c) => c.header).join(',');
-    const csvRows = sortedRows.map((row) =>
-      visibleColumns
-        .map((c) => {
-          const val = c.accessorKey ? (row as any)[c.accessorKey] : '';
-          return `"${String(val ?? '').replace(/"/g, '""')}"`;
-        })
-        .join(',')
+    const cols = columns.filter((c) => !hiddenCols.has(c.header) && c.header.trim() !== '' && !/^actions?$/i.test(c.header.trim()));
+    const data = sortedRows.map((row) =>
+      cols.map((c) => {
+        if (c.accessorKey) {
+          const raw = (row as Record<string, unknown>)[c.accessorKey as string];
+          if (typeof raw === 'number') return raw;
+          if (raw != null && typeof raw !== 'object') return String(raw);
+        }
+        return toExportCell(nodeToText(c.render(row)));
+      }),
     );
-    const blob = new Blob([[headers, ...csvRows].join('\n')], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `export-${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadTable(exportFileBase(exportTitle), cols.map((c) => c.header), data, format);
   };
 
   const visibleColumns = columns.filter((c) => !hiddenCols.has(c.header));
@@ -196,11 +200,7 @@ export function DataTable<T>({
             )}
           </div>
 
-          {enableExport && (
-            <Button type="button" variant="secondary" className="text-xs flex items-center gap-1.5" onClick={exportCSV}>
-              <Download size={14} /> Export CSV
-            </Button>
-          )}
+          {enableExport && <ExportMenu onExport={exportRows} disabled={!sortedRows.length} />}
         </div>
       </div>
 

@@ -45,6 +45,7 @@ public sealed class InventoryModule : IModule
         services.AddScoped<IBatchRepository, BatchRepository>();
         services.AddScoped<ISerialUnitRepository, SerialUnitRepository>();
         services.AddScoped<IAttributeDefinitionRepository, AttributeDefinitionRepository>();
+        services.AddScoped<FusionOS.Modules.Inventory.Application.Channels.Contracts.IChannelListingRepository, ChannelListingRepository>();
         services.AddScoped<IAttributeValueRepository, AttributeValueRepository>();
         services.AddScoped<IProductVariantAttributeValueRepository, ProductVariantAttributeValueRepository>();
 

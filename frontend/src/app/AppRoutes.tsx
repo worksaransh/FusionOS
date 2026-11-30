@@ -1,3 +1,4 @@
+import { ScreenShell } from './layout/ScreenShell';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './layout/AppShell';
@@ -461,6 +462,7 @@ export function AppRoutes() {
               </RequirePermission>
             }
           />
+          <Route path="/:moduleName/:screenSlug" element={<ScreenShell />} />
           <Route
             path="/:moduleName"
             element={

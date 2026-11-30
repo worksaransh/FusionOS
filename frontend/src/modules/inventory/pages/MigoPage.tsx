@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExportMenu } from '../../../shared/export/ExportMenu';
+import { downloadTable, exportFileBase } from '../../../shared/export/exportTable';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
@@ -276,6 +278,22 @@ export function MigoPage() {
           </table>
         </div>
         <div className="mt-4 flex items-center gap-3">
+          <ExportMenu
+            label="Export items"
+            disabled={!po}
+            onExport={(format) =>
+              downloadTable(
+                exportFileBase('MIGO-PO-items'),
+                ['PO', 'Item', 'Material', 'Ordered', 'Received', 'Open', 'Qty to receive', 'Batch'],
+                (po?.lines ?? []).map((l, i) => {
+                  const p = productById.get(l.productId);
+                  const li = lineInput(l);
+                  return [po!.id, (i + 1) * 10, p ? `${p.sku} — ${p.name}` : l.productId, l.quantity, l.receivedQuantity, Math.max(l.quantity - l.receivedQuantity, 0), Number(li.qty) || 0, li.batch];
+                }),
+                format,
+              )
+            }
+          />
           <Button onClick={() => post.mutate()} disabled={!canPost}>
             {post.isPending ? 'Posting…' : 'Post'}
           </Button>

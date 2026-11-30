@@ -12,12 +12,6 @@ import { EntityCombobox } from '../../../shared/ui/EntityCombobox';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useProductOptions } from '../../../shared/api/entityOptions';
 import type { PagedResult } from '../../../shared/api/types';
-import { RoutingOperationsPanel } from './RoutingOperationsPanel';
-import { WorkOrdersPanel } from './WorkOrdersPanel';
-import { MrpPanel } from './MrpPanel';
-import { WorkInProgressSummaryPanel } from './WorkInProgressSummaryPanel';
-import { WorkCentersPanel } from './WorkCentersPanel';
-import { MachinesPanel } from './MachinesPanel';
 
 const lineSchema = z.object({
   componentProductId: z.string().uuid('Pick a component'),
@@ -516,12 +510,6 @@ export function BillsOfMaterialsPage() {
         />
       )}
 
-      <RoutingOperationsPanel />
-      <WorkOrdersPanel />
-      <WorkInProgressSummaryPanel />
-      <MrpPanel />
-      <WorkCentersPanel />
-      <MachinesPanel />
     </div>
   );
 }

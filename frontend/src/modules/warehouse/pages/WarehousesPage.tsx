@@ -9,15 +9,6 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
-import { useTabParam } from '../../../shared/hooks/useTabParam';
-import { Tabs } from '../../../shared/ui/Tabs';
-import { ZonesPanel } from './ZonesPanel';
-import { RacksPanel } from './RacksPanel';
-import { ShelvesPanel } from './ShelvesPanel';
-import { BinsPanel } from './BinsPanel';
-import { GoodsReceiptsPanel } from './GoodsReceiptsPanel';
-import { CycleCountsPanel } from './CycleCountsPanel';
-import { PickListsPanel } from './PickListsPanel';
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required').max(150),
@@ -49,7 +40,6 @@ export function WarehousesPage() {
   const { companyId } = useActiveCompany();
   const queryClient = useQueryClient();
   const [editingWarehouseId, setEditingWarehouseId] = useState<string | null>(null);
-  const [activeWarehouseTab, setActiveWarehouseTab] = useTabParam('locations');
 
   const warehousesQuery = useQuery({
     queryKey: ['warehouses', companyId],
@@ -156,48 +146,6 @@ export function WarehousesPage() {
           onClose={() => setEditingWarehouseId(null)}
         />
       )}
-
-      <div className="mt-8 border-t border-border pt-6">
-        <h2 className="mb-4 text-lg font-bold text-text">Warehouse Operations & Storage Layout</h2>
-        <Tabs
-          tabs={[
-            { id: 'locations', label: 'Zones, Racks & Bins' },
-            { id: 'inbound', label: 'Goods Receipts' },
-            { id: 'outbound', label: 'Pick Lists' },
-            { id: 'audits', label: 'Cycle Counts' },
-          ]}
-          activeTab={activeWarehouseTab}
-          onChange={setActiveWarehouseTab}
-          className="mb-6"
-        />
-
-        {activeWarehouseTab === 'locations' && (
-          <div className="space-y-6">
-            <ZonesPanel />
-            <RacksPanel />
-            <ShelvesPanel />
-            <BinsPanel />
-          </div>
-        )}
-
-        {activeWarehouseTab === 'inbound' && (
-          <div>
-            <GoodsReceiptsPanel />
-          </div>
-        )}
-
-        {activeWarehouseTab === 'outbound' && (
-          <div>
-            <PickListsPanel />
-          </div>
-        )}
-
-        {activeWarehouseTab === 'audits' && (
-          <div>
-            <CycleCountsPanel />
-          </div>
-        )}
-      </div>
     </div>
   );
 }

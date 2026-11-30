@@ -12,14 +12,6 @@ import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 import { useCrmAccountOptions } from '../../../shared/api/entityOptions';
 import type { PagedResult } from '../../../shared/api/types';
-import { ActivitiesPanel } from './ActivitiesPanel';
-import { CampaignsPanel } from './CampaignsPanel';
-import { ContactsPanel } from './ContactsPanel';
-import { CrmAccountsPanel } from './CrmAccountsPanel';
-import { CrmDashboardPanel } from './CrmDashboardPanel';
-import { FollowUpTasksPanel } from './FollowUpTasksPanel';
-import { OpportunitiesPanel } from './OpportunitiesPanel';
-import { TagsPanel } from './TagsPanel';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -301,14 +293,6 @@ export function LeadsPage() {
         ) : null;
       })()}
 
-      <OpportunitiesPanel />
-      <CrmAccountsPanel />
-      <ContactsPanel />
-      <ActivitiesPanel />
-      <FollowUpTasksPanel />
-      <CampaignsPanel />
-      <TagsPanel />
-      <CrmDashboardPanel />
     </div>
   );
 }

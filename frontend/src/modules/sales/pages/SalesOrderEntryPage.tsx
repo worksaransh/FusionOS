@@ -1,5 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExportMenu } from '../../../shared/export/ExportMenu';
+import { downloadTable, exportFileBase } from '../../../shared/export/exportTable';
 import { Plus, Trash2 } from 'lucide-react';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
@@ -201,7 +203,25 @@ export function SalesOrderEntryPage() {
       </Card>
 
       <Card>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">List of Sales Orders</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">List of Sales Orders</h2>
+          <ExportMenu
+            disabled={!(ordersQuery.data?.data ?? []).length}
+            onExport={(format) =>
+              downloadTable(
+                exportFileBase('Sales-orders'),
+                ['Order', 'Date', 'Sold-to', 'Item', 'Material', 'Quantity', 'Net price', 'Discount %', 'Net value', 'Order value', 'Status'],
+                (ordersQuery.data?.data ?? []).flatMap((o) =>
+                  o.lines.map((l, i) => [
+                    o.id, new Date(o.orderDate).toISOString().slice(0, 10), customerName.get(o.customerId) ?? o.customerId,
+                    (i + 1) * 10, productName.get(l.productId) ?? l.productId, l.quantity, l.unitPrice, l.discountPercentage, l.lineTotal, o.totalAmount, o.status,
+                  ]),
+                ),
+                format,
+              )
+            }
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-left">
             <thead>

@@ -26,6 +26,7 @@ public sealed class InventoryDbContext : BaseDbContext
     public DbSet<AttributeDefinition> AttributeDefinitions => Set<AttributeDefinition>();
     public DbSet<AttributeValue> AttributeValues => Set<AttributeValue>();
     public DbSet<ProductVariantAttributeValue> ProductVariantAttributeValues => Set<ProductVariantAttributeValue>();
+    public DbSet<FusionOS.Modules.Inventory.Domain.Channels.ChannelListing> ChannelListings => Set<FusionOS.Modules.Inventory.Domain.Channels.ChannelListing>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

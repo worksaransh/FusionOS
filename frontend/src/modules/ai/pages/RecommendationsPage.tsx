@@ -8,11 +8,6 @@ import { Card } from '../../../shared/ui/Card';
 import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
-import { ForecastsPanel } from './ForecastsPanel';
-import { AiSearchPanel } from './AiSearchPanel';
-import { KpiNarrativeReportPanel } from './KpiNarrativeReportPanel';
-import { OcrJobsPanel } from './OcrJobsPanel';
-import { CopilotPanel } from './CopilotPanel';
 
 const schema = z.object({
   type: z.string().min(1, 'Type is required').max(100),
@@ -192,11 +187,6 @@ export function RecommendationsPage() {
         <p role="alert" className="mt-2 text-sm text-danger">Could not update that recommendation.</p>
       )}
 
-      <OcrJobsPanel />
-      <AiSearchPanel />
-      <KpiNarrativeReportPanel />
-      <ForecastsPanel />
-      <CopilotPanel />
     </div>
   );
 }

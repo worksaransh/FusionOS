@@ -10,6 +10,7 @@ import { useBrandStore } from '../../shared/brand/brandStore';
 import { apiClient } from '../../shared/api/client';
 import type { PagedResult } from '../../shared/api/types';
 import { MODULES } from '../modules';
+import { WORKFLOWS, screenPath } from '../screens';
 import { CommandPalette } from './CommandPalette';
 import { TcodeBar } from './TcodeBar';
 
@@ -54,48 +55,13 @@ const NAV_GROUPS: Array<{ title: string; modules: string[] }> = [
   { title: 'Platform', modules: ['core'] },
 ];
 
-const MODULE_SUBITEMS: Record<string, NavSubItem[]> = {
-  inventory: [
-    { label: 'Products', to: '/inventory' },
-    { label: 'Goods Movement (MIGO)', to: '/inventory/migo' },
-    { label: 'Stock Ledger & Valuation', to: '/inventory?tab=ledger' },
-    { label: 'Transfers & Reservations', to: '/inventory?tab=transfers' },
-    { label: 'Batches & Serials', to: '/inventory?tab=tracking' },
-    { label: 'Attribute Schema', to: '/inventory?tab=attributes' },
-  ],
-  sales: [
-    { label: 'Customers', to: '/sales' },
-    { label: 'Sales Orders (VA01)', to: '/sales/orders' },
-    { label: 'Billing (VF01)', to: '/sales/billing' },
-  ],
-  procurement: [
-    { label: 'Suppliers', to: '/procurement' },
-    { label: 'Purchase Orders (ME21N)', to: '/procurement/orders' },
-  ],
-  warehouse: [
-    { label: 'Warehouses', to: '/warehouse' },
-    { label: 'Zones, Racks & Bins', to: '/warehouse?tab=locations' },
-    { label: 'Goods Receipts', to: '/warehouse?tab=inbound' },
-    { label: 'Pick Lists', to: '/warehouse?tab=outbound' },
-    { label: 'Cycle Counts', to: '/warehouse?tab=audits' },
-  ],
-  finance: [
-    { label: 'GL & Journals', to: '/finance?tab=gl' },
-    { label: 'Receivables & Payables', to: '/finance?tab=ap_ar' },
-    { label: 'Banking & Treasury', to: '/finance?tab=banking' },
-    { label: 'Taxation & GST', to: '/finance?tab=taxes' },
-    { label: 'Budgets & Assets', to: '/finance?tab=assets' },
-    { label: 'Financial Statements', to: '/finance?tab=statements' },
-  ],
-  core: [
-    { label: 'Companies', to: '/core' },
-    { label: 'Roles & Permissions', to: '/core/roles' },
-    { label: 'Audit Log', to: '/core/audit-log' },
-    { label: 'Feature Flags', to: '/core/feature-flags' },
-    { label: 'Settings', to: '/core/settings' },
-    { label: 'My Profile', to: '/core/profile' },
-  ],
-};
+/** Sub-items come from the screen registry: one entry per workflow step, in order. */
+const MODULE_SUBITEMS: Record<string, NavSubItem[]> = Object.fromEntries(
+  Object.entries(WORKFLOWS).map(([module, wf]) => [
+    module,
+    wf.screens.map((sc, i) => ({ label: `${i + 1}. ${sc.title}`, to: screenPath(module, sc) })),
+  ]),
+);
 
 function isSubActive(sub: NavSubItem, pathname: string, search: string): boolean {
   const [subPath, subQuery] = sub.to.split('?');

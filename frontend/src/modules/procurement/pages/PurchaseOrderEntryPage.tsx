@@ -1,6 +1,8 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExportMenu } from '../../../shared/export/ExportMenu';
+import { downloadTable, exportFileBase } from '../../../shared/export/exportTable';
 import { Plus, Trash2 } from 'lucide-react';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
@@ -196,7 +198,26 @@ export function PurchaseOrderEntryPage() {
       </Card>
 
       <Card>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">Purchase Orders by PO Number</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">Purchase Orders by PO Number</h2>
+          <ExportMenu
+            disabled={!(posQuery.data?.data ?? []).length}
+            onExport={(format) =>
+              downloadTable(
+                exportFileBase('Purchase-orders'),
+                ['PO', 'Date', 'Vendor', 'Item', 'Material', 'PO quantity', 'Net price', 'Net value', 'Received', 'Still to deliver', 'PO value', 'Status'],
+                (posQuery.data?.data ?? []).flatMap((o) =>
+                  o.lines.map((l, i) => [
+                    o.id, new Date(o.orderDate).toISOString().slice(0, 10), supplierName.get(o.supplierId) ?? o.supplierId,
+                    (i + 1) * 10, productName.get(l.productId) ?? l.productId, l.quantity, l.unitPrice, l.lineTotal, l.receivedQuantity,
+                    Math.max(l.quantity - l.receivedQuantity, 0), o.totalAmount, o.status,
+                  ]),
+                ),
+                format,
+              )
+            }
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>

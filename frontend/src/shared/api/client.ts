@@ -47,17 +47,48 @@ function toSession(dto: AuthResultResponse): AuthSession {
 // firing one refresh request per failed request.
 let refreshInFlight: Promise<boolean> | null = null;
 
+const SESSION_STORAGE_KEY = 'fusionos.auth-session';
+
+/** Session as currently persisted by any tab (zustand persist format). */
+function readPersistedSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    return raw ? ((JSON.parse(raw) as { state?: { session?: AuthSession | null } }).state?.session ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Refresh tokens are single-use (rotated on every refresh), so two tabs must
+ * never refresh with the same token: the second would be rejected and log
+ * every tab out. The refresh runs under a cross-tab Web Lock; inside it, if
+ * another tab already rotated the token, this tab adopts that session instead
+ * of refreshing again.
+ */
+async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? locks.request('fusionos-token-refresh', fn) : fn();
+}
+
 async function refreshAccessToken(): Promise<boolean> {
   const session = useAuthStore.getState().session;
   if (!session) return false;
+  const staleRefreshToken = session.refreshToken;
 
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    refreshInFlight = withRefreshLock(async () => {
       try {
+        const persisted = readPersistedSession();
+        if (persisted && persisted.refreshToken !== staleRefreshToken) {
+          useAuthStore.getState().setSession(persisted);
+          return true;
+        }
+
         const response = await fetch(`${BASE_URL}/core/auth/refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: session.refreshToken }),
+          body: JSON.stringify({ refreshToken: staleRefreshToken }),
         });
         if (!response.ok) return false;
 
@@ -69,10 +100,18 @@ async function refreshAccessToken(): Promise<boolean> {
       } finally {
         refreshInFlight = null;
       }
-    })();
+    });
   }
 
   return refreshInFlight;
+}
+
+// Keep every tab on the latest session when another tab signs in, refreshes
+// or signs out.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SESSION_STORAGE_KEY) void useAuthStore.persist.rehydrate();
+  });
 }
 
 async function request<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {

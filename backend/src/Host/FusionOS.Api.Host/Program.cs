@@ -221,7 +221,9 @@ builder.Services.AddCors(options =>
 });
 
 // --- API platform (08_API_STANDARDS.md) ------------------------------------------
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.ModelBinderProviders.Insert(0, new FusionOS.Api.Host.Binding.UtcDateTimeOffsetModelBinderProvider()))
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new FusionOS.Api.Host.Binding.UtcDateTimeOffsetJsonConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {

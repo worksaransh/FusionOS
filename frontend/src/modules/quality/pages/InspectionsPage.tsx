@@ -10,14 +10,7 @@ import { Card } from '../../../shared/ui/Card';
 import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
-import { CorrectiveActionsPanel } from './CorrectiveActionsPanel';
-import { NonConformanceReportsPanel } from './NonConformanceReportsPanel';
-import { InspectionPlansPanel, type InspectionPlanDto } from './InspectionPlansPanel';
-import { QualityHoldsPanel } from './QualityHoldsPanel';
-import { QualityAuditsPanel } from './QualityAuditsPanel';
-import { DeviationRequestsPanel } from './DeviationRequestsPanel';
-import { CertificatesPanel } from './CertificatesPanel';
-import { CalibrationRecordsPanel } from './CalibrationRecordsPanel';
+import { type InspectionPlanDto } from './InspectionPlansPanel';
 
 const INSPECTION_TYPES = ['IncomingGoods', 'Production', 'Final'] as const;
 
@@ -255,14 +248,6 @@ export function InspectionsPage() {
         />
       )}
 
-      <InspectionPlansPanel />
-      <QualityHoldsPanel />
-      <NonConformanceReportsPanel />
-      <CorrectiveActionsPanel />
-      <QualityAuditsPanel />
-      <DeviationRequestsPanel />
-      <CertificatesPanel />
-      <CalibrationRecordsPanel />
     </div>
   );
 }

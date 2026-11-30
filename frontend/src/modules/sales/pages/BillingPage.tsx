@@ -1,5 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExportMenu } from '../../../shared/export/ExportMenu';
+import { downloadTable, exportFileBase } from '../../../shared/export/exportTable';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
@@ -164,7 +166,23 @@ export function BillingPage() {
       </Card>
 
       <Card>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-muted">List of Billing Documents</h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">List of Billing Documents</h2>
+          <ExportMenu
+            disabled={!(invoicesQuery.data?.data ?? []).length}
+            onExport={(format) =>
+              downloadTable(
+                exportFileBase('Billing-documents'),
+                ['Billing document', 'Date', 'Sold-to', 'Sales order', 'Net value', 'Status', 'IRN'],
+                (invoicesQuery.data?.data ?? []).map((inv) => [
+                  inv.id, new Date(inv.invoiceDate).toISOString().slice(0, 10), customerName.get(inv.customerId) ?? inv.customerId,
+                  inv.salesOrderId, inv.totalAmount, inv.status, inv.irn ?? '',
+                ]),
+                format,
+              )
+            }
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
