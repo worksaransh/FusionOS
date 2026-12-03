@@ -24,7 +24,7 @@
   </p>
 
   <p align="center">
-    <a href="https://github.com/worksaransh/FusionOS/releases"><img src="https://img.shields.io/badge/version-v1.0.0-blue.svg?style=for-the-badge&logo=git" alt="Version 1.0.0" /></a>
+    <a href="https://github.com/luxorsaranshgulati-cmd/fustionos/releases"><img src="https://img.shields.io/badge/version-v1.0.0-blue.svg?style=for-the-badge&logo=git" alt="Version 1.0.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge&logo=open-source-initiative" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/.NET-8.0-512BD4.svg?style=for-the-badge&logo=dotnet" alt=".NET 8" />
     <img src="https://img.shields.io/badge/React-18.3-61DAFB.svg?style=for-the-badge&logo=react" alt="React 18" />
@@ -40,6 +40,8 @@
 ## 📋 Table of Contents
 
 - [Executive Summary](#-executive-summary)
+- [🧭 SAP-Alternative Features](#-sap-alternative-features)
+- [⚡ Quick Start (local & Wi‑Fi)](#-quick-start-local--wi-fi)
 - [🖼 Screenshots](#-screenshots)
 - [🏗 Architecture & Design Principles](#-architecture--design-principles)
 - [📦 Enterprise Module Overview (16 Modules)](#-enterprise-module-overview-16-modules)
@@ -78,6 +80,76 @@ Built as a **.NET 8 Modular Monolith** paired with a **React 18 SPA**, FusionOS 
 - **Tenant isolation and RBAC by default** — every request passes through pipeline behaviors (`AuthorizationBehavior`, `TenantIsolationBehavior`) before it reaches a handler; permission checks fail closed rather than silently passing unmarked requests through.
 - **Modular Monolith first** — clean domain separation without premature microservice overhead. Modules communicate via strongly-typed MediatR commands and Kafka integration events.
 - **Honest about where it stands** — this README and the linked docs describe what's actually implemented today, not just what's designed. See [Security & Compliance](#-security--compliance) for a concrete example of that distinction.
+
+---
+
+## 🧭 SAP-Alternative Features
+
+FusionOS is built to replace day-to-day SAP work for Indian trading and manufacturing companies — same transactions, a modern UI, and a migration path for your SAP data.
+
+### SAP transaction codes & workflow screens
+- **Tcode command field** in the header: type `MIGO`, `VA01`, `VF01`, `ME21N`, `MMBE`, `MB51`, `FB01`, `LSMW`, `GSTR1` … and press Enter. ~100 SAP tcodes (standard and common Z-tcodes) map to FusionOS screens.
+- **Every sidebar item is its own screen** with a workflow step bar (e.g. *Sales: Customers → Price lists → Quotations → Sales orders → Dispatch → Billing → Credit notes → Returns*) and Previous / Next navigation — ~120 screens across 15 modules.
+- **MIGO** goods receipt against purchase orders, **VA01/VA05** sales orders, **VF01/VF05N** billing with issue + e-invoice, **ME21N/ME2N** purchase orders with approval (segregation of duties enforced).
+
+### SAP data migration (Integration Hub → SAP import)
+LSMW-style 5-step wizard: choose object → upload SAP export (`.xlsx` or SAP "unconverted" text) → automatic column mapping (screen headings *or* technical names like `MATNR`, `LIFNR`) → row-by-row validation → import with a downloadable results log.
+
+| SAP object | Typical SAP source | Creates in FusionOS |
+|---|---|---|
+| Material master | MM60 / MARA + MAKT | Products (+ barcode, HSN) |
+| Vendor / Customer master | XK03 / XD03, LFA1 / KNA1 | Suppliers / Customers |
+| Plants | OX10 / T001W | Warehouses |
+| G/L accounts | FS00 / SKA1 | Chart of accounts |
+| Opening stock | MB52 / MARD | Stock adjustments (value → unit cost, batch) |
+| Open purchase / sales orders | ME2N / VA05 | Draft POs / sales orders |
+
+Handles SAP leading zeros, `1.234,56` vs `1,234.56`, trailing minus, SAP units (`ST` → `PCS`), combined "code  name" vendor columns, title rows above headings, and creates missing vendors/materials/plants on the fly.
+
+### Marketplaces — Unicommerce-style channel management
+- **Channel SKU mapping** for Shopify, Amazon, Flipkart, Meesho, Myntra, Ajio, JioMart, Nykaa, WooCommerce and B2B portals — manual, one-click "same SKU", or bulk import of a channel catalogue with auto-matching (master SKU → same SKU → SKU ignoring `- _` spaces → barcode → similar title, reviewed before saving).
+- **Marketplace listing upload files** built from products, mapped prices and live stock: Shopify product CSV, Amazon Inventory Loader, Flipkart / Meesho price-and-stock sheets, WooCommerce CSV.
+- **Marketplace order import**: Shopify, Amazon, Flipkart, Meesho and Unicommerce (multi-channel) order reports become sales orders via SKU mapping — idempotent (re-uploading never duplicates), cancelled orders skipped, unmapped SKUs reported, one B2C customer per channel.
+
+### India GST compliance (Finance)
+- **GST setup** with a readiness checklist: company GSTIN, standard GST slabs, customer/supplier GSTIN or state, product HSN/SAC. GSTINs are validated on screen and server (format, state code, GSTN check digit).
+- **GSTR-1** for any month from issued invoices — B2B, B2CL, B2CS and HSN summary (B2B/B2C), CGST+SGST vs IGST by place of supply — downloaded as GSTN offline-tool **JSON** and **Excel**.
+- **E-way bill** bulk-generation JSON per invoice.
+
+### Everywhere
+- **Export to Excel (.xlsx) or CSV** on every table, with real cell values.
+- Multi-tab safe sessions and UTC-correct dates for Indian time zones.
+
+> Roadmap: live Shopify/Amazon API sync, GSTR-3B & GSTR-2B reconciliation, Indian payroll statutory (PF/ESI/PT/TDS), invoice numbering series, mobile warehouse picking.
+
+---
+
+## ⚡ Quick Start (local & Wi‑Fi)
+
+Requirements: .NET 8 SDK, Node.js 20+, PostgreSQL 16 (or Docker).
+
+```powershell
+git clone https://github.com/luxorsaranshgulati-cmd/fustionos.git
+cd fustionos
+docker compose up -d postgres redis            # or use a local PostgreSQL
+
+# backend (applies all database migrations on start)
+dotnet build backend/src/Host/FusionOS.Api.Host/FusionOS.Api.Host.csproj
+dotnet run --project backend/src/Host/FusionOS.Api.Host/FusionOS.Api.Host.csproj
+
+# frontend (new terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+- Open `http://localhost:5173` and use **Create Enterprise Company Account** on the login page — the first user of a new company becomes its Owner.
+- **Use it from other devices on your Wi‑Fi:** the dev server listens on all interfaces, so open `http://<your-PC-IP>:5173` (find the IP with `ipconfig`). On Windows allow the port once in an admin PowerShell:
+  ```powershell
+  New-NetFirewallRule -DisplayName "FusionOS Dev 5173" -Direction Inbound -LocalPort 5173 -Protocol TCP -Action Allow
+  ```
+- **Windows one-click:** `scripts/start-fusionos-dev.bat` starts both servers and opens the app at your Wi‑Fi IP; `scripts/stop-fusionos-dev.bat` stops them.
+- The development database credentials in `appsettings.Development.json` / `docker-compose.yml` are local defaults — **change them for any shared or production deployment.**
 
 ---
 
@@ -276,8 +348,8 @@ FusionOS/
 ### 🪟 Windows (from source)
 
 ```powershell
-git clone https://github.com/worksaransh/FusionOS.git
-cd FusionOS
+git clone https://github.com/luxorsaranshgulati-cmd/fustionos.git
+cd fustionos
 docker compose up -d postgres redis kafka otel-collector
 
 cd backend
@@ -299,8 +371,8 @@ brew install git node@20
 brew install --cask docker
 brew install dotnet-sdk   # or the official .NET 8 installer
 
-git clone https://github.com/worksaransh/FusionOS.git
-cd FusionOS
+git clone https://github.com/luxorsaranshgulati-cmd/fustionos.git
+cd fustionos
 docker compose up -d postgres redis kafka otel-collector
 
 cd frontend && npm install && npm run dev
@@ -313,8 +385,8 @@ sudo apt update && sudo apt install -y git curl build-essential
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs dotnet-sdk-8.0
 
-git clone https://github.com/worksaransh/FusionOS.git
-cd FusionOS
+git clone https://github.com/luxorsaranshgulati-cmd/fustionos.git
+cd fustionos
 docker compose up --build -d
 ```
 
