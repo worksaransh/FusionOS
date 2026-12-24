@@ -43,7 +43,7 @@ public sealed class PlanRepository : IPlanRepository
     /// blocks any module absent from this list, and an empty list here would 403 a fresh
     /// company out of every module except Core the moment it registers.
     /// </summary>
-    private const string AllModules = "core,finance,inventory,procurement,sales,warehouse,manufacturing,crm,hrms,quality,maintenance,bi,ai,marketplace,billing";
+    private const string AllModules = "core,finance,inventory,procurement,sales,warehouse,manufacturing,crm,hrms,quality,maintenance,bi,ai,marketplace,billing,integration_hub";
 
     public async Task<Guid> GetOrCreateDefaultTrialPlanIdAsync(CancellationToken cancellationToken = default)
     {

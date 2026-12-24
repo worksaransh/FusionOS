@@ -29,6 +29,9 @@ public sealed class IntegrationHubDbContext : BaseDbContext
     public DbSet<MigrationJob> MigrationJobs => Set<MigrationJob>();
     public DbSet<MigrationStagingRecord> MigrationStagingRecords => Set<MigrationStagingRecord>();
     public DbSet<ConnectorSyncRun> ConnectorSyncRuns => Set<ConnectorSyncRun>();
+    public DbSet<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorSetting> ConnectorSettings => Set<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorSetting>();
+    public DbSet<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorStreamState> ConnectorStreamStates => Set<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorStreamState>();
+    public DbSet<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorSyncItem> ConnectorSyncItems => Set<FusionOS.Modules.IntegrationHub.Domain.ConnectorRuntime.ConnectorSyncItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

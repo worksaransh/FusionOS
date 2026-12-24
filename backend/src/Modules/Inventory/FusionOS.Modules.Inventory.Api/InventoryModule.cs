@@ -36,6 +36,7 @@ public sealed class InventoryModule : IModule
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IInventoryLedgerRepository, InventoryLedgerRepository>();
         services.AddScoped<IReservationRepository, ReservationRepository>();
+        services.AddScoped<FusionOS.BuildingBlocks.Application.Abstractions.IChannelCatalogService, FusionOS.Modules.Inventory.Infrastructure.Channels.ChannelCatalogService>();
         services.AddScoped<ITransferRepository, TransferRepository>();
 
         // Batch/Serial tracking + generic product Attributes (Phase 3 Inventory

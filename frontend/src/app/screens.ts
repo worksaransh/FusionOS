@@ -210,6 +210,7 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
     permission: 'integration_hub.connector.read',
     screens: [
       x('Connectors', '1 · Connect', 'Available connectors.', '/integration_hub'),
+      p('Connector library', '1 · Connect', 'Connect Shopify, marketplaces, couriers, payments, GST and more: encrypted credentials, scheduled sync, webhooks and sync log.', 'ConnectorLibraryPanel', 'library'),
       p('Connections', '1 · Connect', 'Configured connections.', 'ConnectorConnectionsPanel', 'connections'),
       p('SAP import (LSMW)', '2 · Migrate', 'Import SAP materials, vendors, customers, plants, G/L accounts, opening stock and open POs / sales orders.', 'SapImportPanel', 'sap-import'),
       p('Data migration', '2 · Migrate', 'Quick CSV import from Tally, Zoho, Odoo and others.', 'MigrationJobsPanel', 'migration'),
