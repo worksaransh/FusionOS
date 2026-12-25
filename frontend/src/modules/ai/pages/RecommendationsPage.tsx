@@ -95,7 +95,7 @@ export function RecommendationsPage() {
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Recommendations</h1>
       <p className="mb-4 text-sm text-text-muted">
-        AI-generated insights awaiting a human decision — AI Platform, Phase 7.
+        AI-generated insights awaiting a human decision
       </p>
 
       <Card className="mb-6">

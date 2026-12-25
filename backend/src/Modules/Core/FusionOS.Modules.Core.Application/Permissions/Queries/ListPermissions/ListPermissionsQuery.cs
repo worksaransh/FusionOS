@@ -14,7 +14,9 @@ namespace FusionOS.Modules.Core.Application.Permissions.Queries.ListPermissions;
 /// filtered in-memory since PermissionCatalog.All is a static list, not a
 /// database table.
 /// </summary>
-public sealed record ListPermissionsQuery(string? Search = null) : IQuery<IReadOnlyList<PermissionDto>>, IRequirePermission
+public sealed record ListPermissionsQuery(string? Search = null) : IQuery<IReadOnlyList<PermissionDto>>, IRequireAnyPermission
 {
-    public string[] RequiredPermissions => new[] { "core.role.manage" };
+    // Viewing only: role administrators, and auditors reviewing who can do what.
+    public string[] RequiredPermissions => Array.Empty<string>();
+    public string[] AnyOfPermissions => new[] { "core.role.manage", "core.audit.read" };
 }

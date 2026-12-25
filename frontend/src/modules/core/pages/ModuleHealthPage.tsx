@@ -34,7 +34,7 @@ export function ModuleHealthPage() {
       <PageHeader title={entry.label} description={entry.phase} />
       <Card>
         {isLoading && <p className="text-text-muted">Checking module health…</p>}
-        {isError && <p className="text-danger">Could not reach the {entry.label} API. Is the backend running?</p>}
+        {isError && <p className="text-danger">Could not reach the {entry.label} API. Check that the FusionOS server is running.</p>}
         {data && (
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <dt className="text-text-muted">Module</dt>

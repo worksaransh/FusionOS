@@ -81,18 +81,8 @@ public sealed class UserRepository : IUserRepository
             await _context.SaveChangesAsync(ct);
         }
 
-        var allPermissionIds = await _context.Permissions.Select(p => p.Id).ToListAsync(ct);
-        var alreadyGranted = await _context.RolePermissions
-            .Where(rp => rp.RoleId == role.Id)
-            .Select(rp => rp.PermissionId)
-            .ToListAsync(ct);
-
-        var missing = allPermissionIds.Except(alreadyGranted);
-        foreach (var permissionId in missing)
-        {
-            await _context.RolePermissions.AddAsync(RolePermission.Create(role.Id, permissionId), ct);
-        }
-
+        // Deliberately grants nothing. This used to copy the Owner's "grant every
+        // missing permission" loop, so each invited teammate silently got full access.
         return role.Id;
     }
 

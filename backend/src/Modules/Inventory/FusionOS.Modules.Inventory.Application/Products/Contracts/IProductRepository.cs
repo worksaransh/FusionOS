@@ -12,8 +12,11 @@ public interface IProductRepository
     // part of the lookup, not just the barcode value.
     Task<Product?> GetByBarcodeAsync(Guid companyId, string barcode, CancellationToken cancellationToken = default);
     Task AddAsync(Product product, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<Product>> ListAsync(Guid companyId, string? search, int page, int pageSize, CancellationToken cancellationToken = default);
-    Task<int> CountAsync(Guid companyId, string? search, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Product>> ListAsync(Guid companyId, string? search, int page, int pageSize, CancellationToken cancellationToken = default, string? brand = null);
+    Task<int> CountAsync(Guid companyId, string? search, CancellationToken cancellationToken = default, string? brand = null);
+
+    /// <summary>Distinct brand names used on this company's products, alphabetical.</summary>
+    Task<IReadOnlyList<string>> ListBrandsAsync(Guid companyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Added for the Attributes slice (see ProductVariantAttributeValue's doc

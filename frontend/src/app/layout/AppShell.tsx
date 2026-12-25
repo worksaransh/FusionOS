@@ -6,13 +6,14 @@ import { useTheme } from '../../shared/theme/ThemeProvider';
 import { useActiveCompany } from '../../shared/company/useActiveCompany';
 import { useAuthStore } from '../../shared/auth/authStore';
 import { useCurrency, SUPPORTED_CURRENCIES } from '../../shared/currency/currencyStore';
-import { useBrandStore } from '../../shared/brand/brandStore';
+import { useBrandStore, mergeBrands } from '../../shared/brand/brandStore';
 import { apiClient } from '../../shared/api/client';
 import type { PagedResult } from '../../shared/api/types';
 import { MODULES } from '../modules';
 import { WORKFLOWS, screenPath } from '../screens';
 import { CommandPalette } from './CommandPalette';
 import { TcodeBar } from './TcodeBar';
+import { isPlatformAdminSession } from '../../shared/auth/platformAdmin';
 
 function useUnreadNotificationCount(companyId: string) {
   const query = useQuery({
@@ -42,7 +43,7 @@ const moduleIcons: Record<string, React.ReactNode> = {
   integration_hub: <Cable size={16} />,
 };
 
-interface NavSubItem { label: string; to: string }
+interface NavSubItem { label: string; to: string; permission?: string }
 
 /** Sidebar structure: category -> module -> optional deep-linked sub-items. */
 const NAV_GROUPS: Array<{ title: string; modules: string[] }> = [
@@ -59,7 +60,7 @@ const NAV_GROUPS: Array<{ title: string; modules: string[] }> = [
 const MODULE_SUBITEMS: Record<string, NavSubItem[]> = Object.fromEntries(
   Object.entries(WORKFLOWS).map(([module, wf]) => [
     module,
-    wf.screens.map((sc, i) => ({ label: `${i + 1}. ${sc.title}`, to: screenPath(module, sc) })),
+    wf.screens.map((sc) => ({ label: sc.title, to: screenPath(module, sc), permission: sc.permission ?? wf.permission })),
   ]),
 );
 
@@ -77,6 +78,7 @@ export function AppShell() {
   const session = useAuthStore((s) => s.session);
   const clearSession = useAuthStore((s) => s.clearSession);
   const hasPermissionPrefix = useAuthStore((s) => s.hasPermissionPrefix);
+  const hasPermission = useAuthStore((s) => s.hasPermission);
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -106,18 +108,14 @@ export function AppShell() {
 
   const { currencyCode, setCurrencyCode } = useCurrency();
   const { activeBrandId, setActiveBrandId, getBrandInfo } = useBrandStore();
-  const availableBrands = getBrandInfo(companyId);
+  const productBrandsQuery = useQuery({
+    queryKey: ['product-brands', companyId],
+    queryFn: () => apiClient.get<string[]>(`/inventory/products/brands?companyId=${companyId}`),
+    enabled: Boolean(companyId) && hasPermission('inventory.product.read'),
+  });
+  const availableBrands = mergeBrands(getBrandInfo(companyId), productBrandsQuery.data);
 
-  const isPlatformAdmin = useMemo(() => {
-    if (!session?.email) return false;
-    const email = session.email.toLowerCase();
-    return (
-      email.endsWith('@fusionos.com') ||
-      email.endsWith('@fusionos-test.local') ||
-      email.startsWith('admin@fusionos') ||
-      session.permissions.includes('core.tenant.manage')
-    );
-  }, [session]);
+  const isPlatformAdmin = useMemo(() => isPlatformAdminSession(session), [session]);
 
   const allCompaniesQuery = useQuery({
     queryKey: ['header-all-companies'],
@@ -158,17 +156,8 @@ export function AppShell() {
     return false;
   }, [session?.email, companyId]);
 
-  const isCompanyOwner = useMemo(() => {
-    if (!session?.email || isStaffMember) return false;
-    const email = session.email.toLowerCase();
-    return (
-      isPlatformAdmin ||
-      email.startsWith('owner@') ||
-      email.startsWith('superadmin@') ||
-      email === 'luxor.saranshgulati@gmail.com' ||
-      session.permissions.includes('core.company.update')
-    );
-  }, [session, isPlatformAdmin, isStaffMember]);
+  // Company Profile edits company-wide details, so it follows the permission, not the email.
+  const isCompanyOwner = Boolean(session?.permissions.includes('core.company.update'));
 
   const visibleModules = useMemo(() => {
     const permitted = MODULES.filter((module) => hasPermissionPrefix(module.name));
@@ -449,7 +438,11 @@ export function AppShell() {
                     {groupOpen && (
                       <div className="mt-0.5 space-y-0.5">
                         {mods.map((module) => {
-                          const subs = MODULE_SUBITEMS[module.name];
+                          // Number only the steps this user can open.
+                          const subs = MODULE_SUBITEMS[module.name]
+                            ?.filter((sub) => !sub.permission || hasPermission(sub.permission))
+                            .map((sub, i) => ({ ...sub, label: `${i + 1}. ${sub.label}` }));
+                          if (subs && subs.length === 0) return null;
                           const modOpen = openKeys.has('m:' + module.name);
                           const isCurrent = location.pathname.split('/')[1] === module.name;
                           if (!subs) {
@@ -532,12 +525,12 @@ export function AppShell() {
             {/* Quick Cmd+K Palette Trigger */}
             <button
               onClick={() => setIsPaletteOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-3 py-1.5 text-xs text-text-muted transition-colors hover:border-primary/40 hover:bg-surface"
+              className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-3 py-2 text-sm text-text-muted transition-colors hover:border-primary/40 hover:bg-surface sm:w-72 lg:w-96"
             >
-              <Search size={14} />
-              <span className="hidden sm:inline font-medium">Search modules or press</span>
-              <kbd className="rounded bg-surface border border-border px-1.5 py-0.5 text-[10px] font-mono text-text">
-                ⌘K
+              <Search size={16} className="shrink-0" />
+              <span className="hidden flex-1 truncate text-left sm:inline">Search screens and menus…</span>
+              <kbd className="ml-auto hidden rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text sm:inline">
+                {typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
             <TcodeBar />
@@ -590,7 +583,7 @@ export function AppShell() {
                     <option value="ALL" className="bg-surface text-text">All Sub-Brands</option>
                     {availableBrands.map((b) => (
                       <option key={b.id} value={b.code} className="bg-surface text-text">
-                        {b.name} [{b.code}]
+                        {b.name}{b.code !== b.name ? ` [${b.code}]` : ''}
                       </option>
                     ))}
                   </select>
@@ -645,7 +638,7 @@ export function AppShell() {
               {session && (
                 <div className="hidden flex-col text-right text-xs lg:flex">
                   <span className="font-semibold text-text truncate max-w-[120px]">{session.email}</span>
-                  <span className="text-[10px] text-text-muted uppercase tracking-wider">Staff</span>
+                  <span className="text-[10px] text-text-muted uppercase tracking-wider">{session.roleName ?? 'Member'}</span>
                 </div>
               )}
               <button

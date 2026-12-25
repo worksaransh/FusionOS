@@ -41,6 +41,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResu
         Guid? companyId = null;
         Guid? branchId = null;
         var permissions = Array.Empty<string>();
+        string? roleName = null;
 
         if (companyRoles.Count > 0)
         {
@@ -54,6 +55,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResu
             companyId = selected.CompanyId;
             branchId = selected.BranchId;
             permissions = (await _users.GetRolePermissionCodesAsync(selected.RoleId, cancellationToken)).ToArray();
+            roleName = (await _users.GetRoleByIdAsync(selected.RoleId, selected.CompanyId, cancellationToken))?.Name;
         }
 
         var accessToken = _tokenService.GenerateAccessToken(new TokenClaims(user.Id, user.Email, companyId, branchId, permissions));
@@ -68,6 +70,6 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResu
 
         return new AuthResultDto(
             user.Id, user.Email, user.FullName, companyId, branchId, permissions,
-            accessToken.Value, accessToken.ExpiresAt, rawRefreshToken, refreshTokenExpiresAt);
+            accessToken.Value, accessToken.ExpiresAt, rawRefreshToken, refreshTokenExpiresAt, roleName);
     }
 }

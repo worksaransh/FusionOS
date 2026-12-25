@@ -34,11 +34,14 @@ export function ScreenShell() {
   const Panel = hit?.screen.panel ? panelComponent(moduleName, hit.screen.panel) : null;
 
   if (!hit || !workflow || !Panel) return <Navigate to={workflow ? screenPath(moduleName, workflow.screens[0]) : '/dashboard'} replace />;
-  if (!hasPermission(workflow.permission)) {
+  if (!hasPermission(hit.screen.permission ?? workflow.permission)) {
     return <p className="p-6 text-sm text-text-muted">You do not have access to this screen.</p>;
   }
 
-  const { screens } = workflow;
+  // Step bar lists only the steps this user may open.
+  const screens = workflow.screens.filter((s) => hasPermission(s.permission ?? workflow.permission));
+  const position = screens.indexOf(hit.screen);
+  hit.index = position < 0 ? hit.index : position;
   const prev = screens[hit.index - 1];
   const next = screens[hit.index + 1];
 

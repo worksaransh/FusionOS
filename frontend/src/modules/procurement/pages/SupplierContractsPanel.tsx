@@ -40,6 +40,13 @@ export function SupplierContractsPanel() {
   const queryClient = useQueryClient();
 
   const supplierOptions = useSupplierOptions(companyId);
+  // Names for the table: the picker's options are search-limited, so load the full list once.
+  const suppliersQuery = useQuery({
+    queryKey: ['supplier-names', companyId],
+    queryFn: () => apiClient.get<PagedResult<{ id: string; code: string; name: string }>>(`/procurement/suppliers?companyId=${companyId}&page=1&pageSize=500`),
+    enabled: Boolean(companyId),
+  });
+  const supplierName = new Map((suppliersQuery.data?.data ?? []).map((s) => [s.id, `${s.name} (${s.code})`]));
 
   const { control, register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -128,7 +135,7 @@ export function SupplierContractsPanel() {
         <Card>
           <DataTable
             columns={[
-              { header: 'Supplier ID', render: (c: SupplierContractDto) => c.supplierId },
+              { header: 'Supplier', render: (c: SupplierContractDto) => supplierName.get(c.supplierId) ?? c.supplierId.slice(0, 8) },
               { header: 'Start', render: (c: SupplierContractDto) => new Date(c.startDate).toLocaleDateString() },
               { header: 'End', render: (c: SupplierContractDto) => new Date(c.endDate).toLocaleDateString() },
               { header: 'Terms', render: (c: SupplierContractDto) => c.terms },

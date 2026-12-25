@@ -118,8 +118,8 @@ export function BankAccountsPanel() {
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Bank Accounts</h2>
       <p className="mb-3 text-xs text-text-muted">
-        Master data for a bank account, linked to a GL account it reconciles against. Only the last 4 digits of an
-        account number are ever stored — never the full number (see BankAccount.cs).
+        Each bank account is linked to the ledger account it reconciles against. Only the last 4 digits of the
+        account number are stored, never the full number.
       </p>
 
       <Card className="mb-6">

@@ -33,15 +33,23 @@ public sealed class ProductRepository : IProductRepository
     public async Task AddAsync(Product product, CancellationToken cancellationToken = default) =>
         await _context.Products.AddAsync(product, cancellationToken);
 
-    public async Task<IReadOnlyList<Product>> ListAsync(Guid companyId, string? search, int page, int pageSize, CancellationToken cancellationToken = default) =>
-        await Filtered(companyId, search)
+    public async Task<IReadOnlyList<Product>> ListAsync(Guid companyId, string? search, int page, int pageSize, CancellationToken cancellationToken = default, string? brand = null) =>
+        await Filtered(companyId, search, brand)
             .OrderBy(p => p.Sku)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-    public Task<int> CountAsync(Guid companyId, string? search, CancellationToken cancellationToken = default) =>
-        Filtered(companyId, search).CountAsync(cancellationToken);
+    public Task<int> CountAsync(Guid companyId, string? search, CancellationToken cancellationToken = default, string? brand = null) =>
+        Filtered(companyId, search, brand).CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<string>> ListBrandsAsync(Guid companyId, CancellationToken cancellationToken = default) =>
+        await _context.Products
+            .Where(p => p.CompanyId == companyId && p.Brand != null)
+            .Select(p => p.Brand!)
+            .Distinct()
+            .OrderBy(b => b)
+            .ToListAsync(cancellationToken);
 
     // Added for the Attributes slice — see IProductRepository.VariantExistsAsync's
     // doc comment for why this queries the table directly (SelectMany over the
@@ -54,13 +62,19 @@ public sealed class ProductRepository : IProductRepository
             .AnyAsync(v => v.Id == variantId, cancellationToken);
 
     // Matches on SKU or name — the two fields a picker's search box would reasonably type into.
-    private IQueryable<Product> Filtered(Guid companyId, string? search)
+    private IQueryable<Product> Filtered(Guid companyId, string? search, string? brand = null)
     {
         var query = _context.Products.Include(p => p.UnitOfMeasureConversions).Include(p => p.Variants).Where(p => p.CompanyId == companyId);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = $"%{search.Trim()}%";
-            query = query.Where(p => EF.Functions.ILike(p.Sku, pattern) || EF.Functions.ILike(p.Name, pattern));
+            query = query.Where(p => EF.Functions.ILike(p.Sku, pattern) || EF.Functions.ILike(p.Name, pattern)
+                || (p.Brand != null && EF.Functions.ILike(p.Brand, pattern)));
+        }
+        if (!string.IsNullOrWhiteSpace(brand))
+        {
+            var exact = brand.Trim();
+            query = query.Where(p => p.Brand != null && EF.Functions.ILike(p.Brand, exact));
         }
         return query;
     }

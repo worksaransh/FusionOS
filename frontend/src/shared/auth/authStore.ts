@@ -1,5 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { queryClient } from '../api/queryClient';
+
+const LAST_USER_KEY = 'fusionos.last-user-id';
+
+/** Id of the user who was signed in before the current sign-in page appeared (null if none). */
+export function lastSignedInUserId(): string | null {
+  return sessionStorage.getItem(LAST_USER_KEY);
+}
 
 /**
  * Holds the signed-in session (07_SECURITY.md). Access token lives here only
@@ -18,6 +26,8 @@ export interface AuthSession {
   accessTokenExpiresAt: string;
   refreshToken: string;
   refreshTokenExpiresAt: string;
+  /** Name of the user's role in the signed-in company (e.g. "Accountant"). */
+  roleName?: string | null;
 }
 
 interface AuthState {
@@ -41,7 +51,14 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       session: null,
       setSession: (session) => set({ session }),
-      clearSession: () => set({ session: null }),
+      clearSession: () => {
+        const previous = get().session?.userId;
+        if (previous) sessionStorage.setItem(LAST_USER_KEY, previous);
+        // Drop every cached API response: the next person to sign in on this
+        // browser must not see the previous user's figures.
+        queryClient.clear();
+        set({ session: null });
+      },
       hasPermission: (code) => get().session?.permissions.includes(code) ?? false,
       hasPermissionPrefix: (prefix) =>
         get().session?.permissions.some((p) => p === prefix || p.startsWith(`${prefix}.`)) ?? false,

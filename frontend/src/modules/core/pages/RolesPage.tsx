@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { DataTable } from '../../../shared/ui/DataTable';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
+import { useAuthStore } from '../../../shared/auth/authStore';
 
 const createRoleSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -51,6 +52,8 @@ export function RolesPage() {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [renamingRoleId, setRenamingRoleId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  // Auditors (core.audit.read) can open this page read-only; only role admins change anything.
+  const canManage = useAuthStore((s) => s.hasPermission('core.role.manage'));
 
   const rolesQuery = useQuery({
     queryKey: ['roles', companyId],
@@ -142,7 +145,7 @@ export function RolesPage() {
             header: '',
             render: (row) => (
               <div className="flex items-center gap-2">
-                {!row.isSystemRole && renamingRoleId !== row.id && (
+                {canManage && !row.isSystemRole && renamingRoleId !== row.id && (
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -154,13 +157,16 @@ export function RolesPage() {
                   </Button>
                 )}
                 <Button variant="secondary" onClick={() => setSelectedRoleId(row.id)}>
-                  Edit permissions
+                  {canManage ? 'Edit permissions' : 'View permissions'}
                 </Button>
               </div>
             ),
           },
         ]}
         form={
+          !canManage ? (
+            <p className="text-sm text-text-muted">Read-only view. Ask a role administrator to make changes.</p>
+          ) : (
           <form noValidate onSubmit={handleSubmit((values) => createRole.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
               Name
@@ -171,6 +177,7 @@ export function RolesPage() {
               <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create role'}</Button>
             </div>
           </form>
+          )
         }
       />
 
@@ -184,10 +191,11 @@ export function RolesPage() {
           role={rolesQuery.data?.find((r) => r.id === selectedRoleId) ?? null}
           allPermissions={permissionsQuery.data}
           onClose={() => setSelectedRoleId(null)}
+          readOnly={!canManage}
         />
       )}
 
-      <CompanyUsersPanel companyId={companyId} users={usersQuery.data} roles={rolesQuery.data} />
+      <CompanyUsersPanel companyId={companyId} users={usersQuery.data} roles={rolesQuery.data} readOnly={!canManage} />
     </div>
   );
 }
@@ -197,9 +205,10 @@ interface RolePermissionsEditorProps {
   role: RoleDto | null;
   allPermissions: PermissionDto[] | undefined;
   onClose: () => void;
+  readOnly?: boolean;
 }
 
-function RolePermissionsEditor({ companyId, role, allPermissions, onClose }: RolePermissionsEditorProps) {
+function RolePermissionsEditor({ companyId, role, allPermissions, onClose, readOnly = false }: RolePermissionsEditorProps) {
   const queryClient = useQueryClient();
   const [pendingCodes, setPendingCodes] = useState<Set<string> | null>(null);
 
@@ -260,6 +269,7 @@ function RolePermissionsEditor({ companyId, role, allPermissions, onClose }: Rol
                       type="checkbox"
                       className="mt-0.5"
                       checked={codes.has(p.code)}
+                      disabled={readOnly}
                       onChange={() => toggle(p.code)}
                     />
                     <span>
@@ -271,7 +281,7 @@ function RolePermissionsEditor({ companyId, role, allPermissions, onClose }: Rol
             </fieldset>
           ))}
 
-          <div className="flex items-center gap-3">
+          {!readOnly && <div className="flex items-center gap-3">
             <Button
               disabled={savePermissions.isPending}
               onClick={() => savePermissions.mutate([...codes])}
@@ -281,7 +291,7 @@ function RolePermissionsEditor({ companyId, role, allPermissions, onClose }: Rol
             {savePermissions.isError && (
               <span role="alert" className="text-sm text-danger">Could not save permissions.</span>
             )}
-          </div>
+          </div>}
         </div>
       )}
     </Card>
@@ -292,9 +302,10 @@ interface CompanyUsersPanelProps {
   companyId: string;
   users: CompanyUserDto[] | undefined;
   roles: RoleDto[] | undefined;
+  readOnly?: boolean;
 }
 
-function CompanyUsersPanel({ companyId, users, roles }: CompanyUsersPanelProps) {
+function CompanyUsersPanel({ companyId, users, roles, readOnly = false }: CompanyUsersPanelProps) {
   const queryClient = useQueryClient();
 
   const assignRole = useMutation({
@@ -322,7 +333,7 @@ function CompanyUsersPanel({ companyId, users, roles }: CompanyUsersPanelProps) 
                 <select
                   className="rounded-md border border-border bg-surface px-2 py-1 text-sm"
                   value={u.roleId}
-                  disabled={assignRole.isPending}
+                  disabled={readOnly || assignRole.isPending}
                   onChange={(e) => assignRole.mutate({ userId: u.userId, roleId: e.target.value })}
                 >
                   {(roles ?? []).map((r) => (
@@ -338,7 +349,7 @@ function CompanyUsersPanel({ companyId, users, roles }: CompanyUsersPanelProps) 
             {
               header: '',
               render: (u) =>
-                u.isActive ? (
+                u.isActive && !readOnly ? (
                   <Button
                     variant="danger"
                     disabled={deactivateUser.isPending}

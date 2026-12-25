@@ -116,7 +116,7 @@ export function CompaniesPage() {
 
   return (
     <div>
-      <PageHeader title="Companies" description="Multi-company setup — Core Platform, Phase 0" />
+      <PageHeader title="Companies" description="Multi-company setup" />
 
       {(() => {
         const adminLinks = [
@@ -187,7 +187,7 @@ export function CompaniesPage() {
       <Card>
         {companiesQuery.isLoading && <p className="text-text-muted">Loading companies…</p>}
         {companiesQuery.isError && (
-          <p className="text-danger">Could not load companies. Is the backend running on localhost:5000?</p>
+          <p className="text-danger">Could not load companies. Check that the FusionOS server is running.</p>
         )}
         {companiesQuery.data && (
           <table className="w-full text-left text-sm">

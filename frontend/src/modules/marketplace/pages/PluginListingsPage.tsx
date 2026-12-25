@@ -100,7 +100,7 @@ export function PluginListingsPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Plugin Listings</h1>
-      <p className="mb-4 text-sm text-text-muted">The extension catalog — Marketplace, Phase 8.</p>
+      <p className="mb-4 text-sm text-text-muted">The extension catalog</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createListing.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">

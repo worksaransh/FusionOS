@@ -105,7 +105,7 @@ export function TaxJurisdictionsPanel() {
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Tax Jurisdictions</h2>
       <p className="mb-3 text-xs text-text-muted">
-        Master data for the multi-jurisdiction tax engine — each jurisdiction owns its own set of named rates (see Tax Rates below). Not yet attached to invoice/journal lines (see TaxJurisdiction.cs).
+        A tax jurisdiction (for example a state or country) holds its own set of named rates, listed under Tax Rates below.
       </p>
 
       <Card className="mb-6">

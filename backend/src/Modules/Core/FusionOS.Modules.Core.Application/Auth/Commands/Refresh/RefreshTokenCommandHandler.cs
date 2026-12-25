@@ -39,12 +39,16 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         // Re-derive current permissions rather than trusting the ones baked into
         // the previous access token — a revoked role must take effect immediately.
         var permissions = Array.Empty<string>();
+        string? roleName = null;
         if (existing.CompanyId is { } companyId)
         {
             var companyRoles = await _users.GetCompanyRolesAsync(user.Id, cancellationToken);
             var match = companyRoles.FirstOrDefault(cr => cr.CompanyId == companyId);
             if (match != default)
+            {
                 permissions = (await _users.GetRolePermissionCodesAsync(match.RoleId, cancellationToken)).ToArray();
+                roleName = (await _users.GetRoleByIdAsync(match.RoleId, companyId, cancellationToken))?.Name;
+            }
         }
 
         var accessToken = _tokenService.GenerateAccessToken(
@@ -61,6 +65,6 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
 
         return new AuthResultDto(
             user.Id, user.Email, user.FullName, existing.CompanyId, existing.BranchId, permissions,
-            accessToken.Value, accessToken.ExpiresAt, rawNewRefreshToken, newExpiresAt);
+            accessToken.Value, accessToken.ExpiresAt, rawNewRefreshToken, newExpiresAt, roleName);
     }
 }

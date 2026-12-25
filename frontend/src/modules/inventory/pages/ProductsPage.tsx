@@ -10,7 +10,7 @@ import { CrudListPage } from '../../../shared/ui/CrudListPage';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
 import { BarcodeLabel } from '../../../shared/barcode/BarcodeLabel';
-import { useBrandStore } from '../../../shared/brand/brandStore';
+import { useBrandStore, activeBrandName } from '../../../shared/brand/brandStore';
 import { Tag } from 'lucide-react';
 import type { AttributeDefinitionDto, AttributeValueDto } from './AttributeDefinitionsPanel';
 
@@ -19,6 +19,7 @@ const schema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
   unitOfMeasure: z.string().min(1, 'Unit of measure is required').max(20),
   itemType: z.string().default('FG'),
+  brand: z.string().max(100).optional(),
   description: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
@@ -30,6 +31,7 @@ const editSchema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
   unitOfMeasure: z.string().min(1, 'Unit of measure is required').max(20),
   itemType: z.string().optional(),
+  brand: z.string().max(100).optional(),
   description: z.string().optional(),
 });
 type EditFormValues = z.infer<typeof editSchema>;
@@ -58,7 +60,11 @@ interface ProductDto {
   unitOfMeasureConversions: UnitOfMeasureConversionDto[];
   variants: ProductVariantDto[];
   barcode: string | null;
+  hsnCode?: string | null;
+  brand?: string | null;
 }
+
+const PAGE_SIZE = 25;
 
 // Barcode/QR support (2026-07-21). Barcode itself is any string (a QR payload could be a
 // case-sensitive URL, for instance) — the backend doesn't restrict its charset, so this schema
@@ -94,25 +100,48 @@ type VariantFormValues = z.infer<typeof variantSchema>;
 export function ProductsPage() {
   const { companyId } = useActiveCompany();
   const activeBrandId = useBrandStore((s) => s.activeBrandId);
+  const getBrandInfo = useBrandStore((s) => s.getBrandInfo);
   const queryClient = useQueryClient();
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  // Search and brand filtering run on the server across every product, one page at a time.
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const headerBrand = activeBrandName(getBrandInfo(companyId), activeBrandId);
+  const [brandFilter, setBrandFilter] = useState<string>(headerBrand ?? '');
+  useEffect(() => {
+    setBrandFilter(headerBrand ?? '');
+  }, [headerBrand]);
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+  useEffect(() => setPage(1), [search, brandFilter]);
   // Barcode/QR support (2026-07-21) — a barcode lookup can find a product outside the current
   // list page (products list is paginated), so the matched product is held here rather than
   // relying solely on `productsQuery`'s current page to contain it.
   const [scannedProduct, setScannedProduct] = useState<ProductDto | null>(null);
   const editPanelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (editingProductId) {
-      editPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [editingProductId]);
-
   const productsQuery = useQuery({
-    queryKey: ['products', companyId],
-    queryFn: () => apiClient.get<PagedResult<ProductDto>>(`/inventory/products?companyId=${companyId}&page=1&pageSize=25`),
+    queryKey: ['products', companyId, page, search, brandFilter],
+    queryFn: () => {
+      const params = new URLSearchParams({ companyId: companyId!, page: String(page), pageSize: String(PAGE_SIZE) });
+      if (search) params.set('search', search);
+      if (brandFilter) params.set('brand', brandFilter);
+      return apiClient.get<PagedResult<ProductDto>>(`/inventory/products?${params.toString()}`);
+    },
+    enabled: Boolean(companyId),
+    placeholderData: (previous) => previous,
+  });
+
+  const brandsQuery = useQuery({
+    queryKey: ['product-brands', companyId],
+    queryFn: () => apiClient.get<string[]>(`/inventory/products/brands?companyId=${companyId}`),
     enabled: Boolean(companyId),
   });
+  const totalCount = productsQuery.data?.totalCount ?? 0;
+  const lastPage = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -123,6 +152,7 @@ export function ProductsPage() {
     onSuccess: () => {
       reset();
       queryClient.invalidateQueries({ queryKey: ['products', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['product-brands', companyId] });
     },
     onError: (error) => {
       const apiErr = error as { problem?: { title?: string; errors?: Record<string, string[]>; detail?: string } };
@@ -151,12 +181,43 @@ export function ProductsPage() {
 
   return (
     <div className="space-y-4">
-      {activeBrandId !== 'ALL' && (
+      {brandFilter && (
         <div className="flex items-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 p-3 text-xs font-semibold text-purple-600 dark:text-purple-400">
           <Tag className="h-4 w-4 shrink-0" />
-          <span>Filtered Sub-Brand View: Displaying SKU inventory items synchronized for Brand Code <strong>[{activeBrandId}]</strong>.</span>
+          <span>Showing only <strong>{brandFilter}</strong> products.</span>
         </div>
       )}
+      <Card>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-[16rem] flex-1 flex-col gap-1 text-sm">
+            Search all products
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="SKU, name or brand"
+              className="rounded-md border border-border bg-surface px-2 py-1.5"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Brand
+            <select
+              value={brandFilter}
+              onChange={(e) => setBrandFilter(e.target.value)}
+              className="rounded-md border border-border bg-surface px-2 py-1.5"
+            >
+              <option value="">All brands</option>
+              {(brandsQuery.data ?? []).map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+              {brandFilter && !(brandsQuery.data ?? []).includes(brandFilter) && (
+                <option value={brandFilter}>{brandFilter} (no products yet)</option>
+              )}
+            </select>
+          </label>
+          <p className="pb-2 text-xs text-text-muted">{productsQuery.isLoading ? 'Loading…' : `${totalCount} products found`}</p>
+        </div>
+      </Card>
       <BarcodeLookupPanel
         companyId={companyId}
         onFound={(product) => {
@@ -166,16 +227,20 @@ export function ProductsPage() {
       />
       <CrudListPage<ProductDto>
       title="Products"
-      description="SKU / reference data — Inventory, Phase 1"
+      description="SKU / reference data"
       rows={productsQuery.data?.data}
       isLoading={productsQuery.isLoading}
       isError={productsQuery.isError}
       errorMessage="Could not load products."
       emptyMessage="No products yet — create the first one above."
       rowKey={(row) => row.id}
+      enablePagination={false}
+      enableSearch={false}
       columns={[
         { header: 'SKU', render: (row) => row.sku },
         { header: 'Name', render: (row) => row.name },
+        { header: 'Brand', render: (row) => row.brand ?? <span className="text-text-muted">—</span> },
+        { header: 'HSN', render: (row) => row.hsnCode ?? <span className="text-amber-600">Missing</span> },
         {
           header: 'Item Type',
           render: (row) => {
@@ -197,7 +262,7 @@ export function ProductsPage() {
         },
         { header: 'UoM', render: (row) => row.unitOfMeasure },
         { header: 'Status', render: (row) => (row.isActive ? 'Active' : 'Inactive') },
-        { header: 'Created', render: (row) => new Date(row.createdAt).toLocaleDateString() },
+
         {
           header: 'Actions',
           render: (row) => (
@@ -244,22 +309,47 @@ export function ProductsPage() {
             <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="PCS / KG / MTR" {...register('unitOfMeasure')} />
             {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
           </label>
-          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+          <label className="flex flex-col gap-1 text-sm">
+            Brand (optional)
+            <input className="rounded-md border border-border bg-surface px-2 py-1.5" list="product-brand-options" placeholder="e.g. Parker" {...register('brand')} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
             Description (optional)
             <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('description')} />
           </label>
+          <datalist id="product-brand-options">
+            {(brandsQuery.data ?? []).map((b) => <option key={b} value={b} />)}
+          </datalist>
+          <p className="col-span-2 text-xs text-text-muted">
+            Selling price is set in Sales → Price lists, and opening stock is entered in Goods movement (MIGO).
+          </p>
           <div className="col-span-2">
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create Product SKU'}</Button>
           </div>
         </form>
       }
       />
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-text-muted">
+          {totalCount === 0 ? '' : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, totalCount)} of ${totalCount}`}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+          <span className="text-text-muted">Page {page} of {lastPage}</span>
+          <Button type="button" variant="secondary" disabled={page >= lastPage} onClick={() => setPage((p) => p + 1)}>Next</Button>
+        </div>
+      </div>
       {deactivateProduct.isError && (
         <p role="alert" className="mt-2 text-sm text-danger">Could not deactivate that product.</p>
       )}
 
       {editingProductId && (
-        <div ref={editPanelRef}>
+        <div
+          ref={editPanelRef}
+          role="dialog"
+          aria-label="Edit product"
+          className="fixed inset-y-0 right-0 z-40 w-full max-w-xl overflow-y-auto border-l border-border bg-surface p-4 shadow-2xl"
+        >
           <ProductEditPanel
             companyId={companyId}
             product={
@@ -289,7 +379,7 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<EditFormValues>({
     resolver: zodResolver(editSchema),
     values: product
-      ? { name: product.name, unitOfMeasure: product.unitOfMeasure, description: product.description ?? '' }
+      ? { name: product.name, unitOfMeasure: product.unitOfMeasure, description: product.description ?? '', brand: product.brand ?? '' }
       : undefined,
   });
 
@@ -298,6 +388,7 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
       apiClient.put<ProductDto>(`/inventory/products/${product!.id}`, { companyId, ...values }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['product-brands', companyId] });
       onClose();
     },
     onError: (error) => {
@@ -312,7 +403,7 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
   if (!product) return null;
 
   return (
-    <Card className="mt-8">
+    <Card>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-text">Edit product — {product.sku}</h2>
         <Button variant="secondary" onClick={onClose}>Close</Button>
@@ -327,6 +418,10 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
           Unit of measure
           <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('unitOfMeasure')} />
           {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Brand
+          <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="e.g. Parker" {...register('brand')} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Description (optional)

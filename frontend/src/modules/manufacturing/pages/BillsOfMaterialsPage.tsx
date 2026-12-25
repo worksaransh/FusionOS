@@ -176,7 +176,7 @@ export function BillsOfMaterialsPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Bills of Materials</h1>
-      <p className="mb-4 text-sm text-text-muted">What a manufactured product is made of — Manufacturing, Phase 3.</p>
+      <p className="mb-4 text-sm text-text-muted">What a manufactured product is made of</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createBom.mutate(values))} className="flex flex-col gap-4">

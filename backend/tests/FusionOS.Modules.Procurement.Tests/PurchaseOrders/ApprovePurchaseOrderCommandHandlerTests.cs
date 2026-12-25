@@ -25,6 +25,7 @@ public class ApprovePurchaseOrderCommandHandlerTests
     {
         var companyId = Guid.NewGuid();
         var order = PurchaseOrder.Create(companyId, Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 5m, 10m) });
+        order.SubmitForApproval(Guid.NewGuid());
         var repository = Substitute.For<IPurchaseOrderRepository>();
         repository.GetByIdAsync(companyId, order.Id, Arg.Any<CancellationToken>()).Returns(order);
         var unitOfWork = Substitute.For<IUnitOfWork>();
@@ -44,6 +45,7 @@ public class ApprovePurchaseOrderCommandHandlerTests
     {
         var companyId = Guid.NewGuid();
         var order = PurchaseOrder.Create(companyId, Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 5m, 10m) });
+        order.SubmitForApproval(Guid.NewGuid());
         var repository = Substitute.For<IPurchaseOrderRepository>();
         repository.GetByIdAsync(companyId, order.Id, Arg.Any<CancellationToken>()).Returns(order);
         var unitOfWork = Substitute.For<IUnitOfWork>();
@@ -63,6 +65,7 @@ public class ApprovePurchaseOrderCommandHandlerTests
     {
         var companyId = Guid.NewGuid();
         var order = PurchaseOrder.Create(companyId, Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 5m, 10m) });
+        order.SubmitForApproval(Guid.NewGuid());
         var repository = Substitute.For<IPurchaseOrderRepository>();
         repository.GetByIdAsync(companyId, order.Id, Arg.Any<CancellationToken>()).Returns(order);
         var unitOfWork = Substitute.For<IUnitOfWork>();
@@ -84,6 +87,7 @@ public class ApprovePurchaseOrderCommandHandlerTests
     {
         var companyId = Guid.NewGuid();
         var order = PurchaseOrder.Create(companyId, Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 5m, 10m) });
+        order.SubmitForApproval(Guid.NewGuid());
         var repository = Substitute.For<IPurchaseOrderRepository>();
         repository.GetByIdAsync(companyId, order.Id, Arg.Any<CancellationToken>()).Returns(order);
         var unitOfWork = Substitute.For<IUnitOfWork>();
@@ -96,6 +100,25 @@ public class ApprovePurchaseOrderCommandHandlerTests
         var act = () => handler.Handle(new ApprovePurchaseOrderCommand(companyId, order.Id), CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task Handle_WhenOrderIsStillDraft_ThrowsAndDoesNotSave()
+    {
+        var companyId = Guid.NewGuid();
+        var order = PurchaseOrder.Create(companyId, Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 5m, 10m) });
+        var repository = Substitute.For<IPurchaseOrderRepository>();
+        repository.GetByIdAsync(companyId, order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var currentUser = Substitute.For<ICurrentUserContext>();
+        currentUser.UserId.Returns(Guid.NewGuid());
+        var handler = new ApprovePurchaseOrderCommandHandler(repository, unitOfWork, currentUser, Substitute.For<ISegregationOfDutiesService>());
+
+        var act = () => handler.Handle(new ApprovePurchaseOrderCommand(companyId, order.Id), CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Submit*");
+        order.Status.Should().Be(PurchaseOrderStatus.Draft);
+        await unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

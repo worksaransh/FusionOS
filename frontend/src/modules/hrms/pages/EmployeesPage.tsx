@@ -189,7 +189,7 @@ export function EmployeesPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Employees</h1>
-      <p className="mb-4 text-sm text-text-muted">Employee records — HRMS, Phase 4.</p>
+      <p className="mb-4 text-sm text-text-muted">Employee records</p>
 
       <Card className="mb-6">
         <form noValidate
@@ -372,7 +372,7 @@ export function EmployeesPage() {
           {orgChartQuery.isLoading && <p className="text-sm text-text-muted">Loading…</p>}
           {orgChartQuery.isError && <p role="alert" className="text-sm text-danger">Could not load the org chart for that employee.</p>}
           {orgChartQuery.data && orgChartQuery.data.directReports.length === 0 && (
-            <p className="text-sm text-text-muted">No direct reports — this is a single-level view (see EmployeeOrgChartDto's own doc comment).</p>
+            <p className="text-sm text-text-muted">No direct reports. This view shows one level only.</p>
           )}
           {orgChartQuery.data && orgChartQuery.data.directReports.length > 0 && (
             <ul className="list-inside list-disc text-sm text-text">

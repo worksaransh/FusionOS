@@ -488,6 +488,10 @@ namespace FusionOS.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("BranchId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
 
@@ -549,6 +553,8 @@ namespace FusionOS.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "Barcode")
                         .IsUnique()
                         .HasFilter("\"Barcode\" IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "Brand");
 
                     b.HasIndex("CompanyId", "Sku")
                         .IsUnique();

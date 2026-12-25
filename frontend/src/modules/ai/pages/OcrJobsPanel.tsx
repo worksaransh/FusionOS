@@ -83,7 +83,7 @@ export function OcrJobsPanel() {
     <div className="mt-8">
       <h2 className="mb-1 text-lg font-semibold text-text">OCR / Invoice Processing</h2>
       <p className="mb-4 text-sm text-text-muted">
-        Submit an already-uploaded Core document for OCR extraction — Phase 8, AI &amp; Integrations.
+        Submit an uploaded document for text extraction.
         No real OCR provider is configured in this environment, so jobs will honestly fail with a
         clear reason rather than fabricate extracted data.
       </p>

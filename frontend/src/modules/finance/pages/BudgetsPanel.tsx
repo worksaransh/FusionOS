@@ -130,9 +130,8 @@ export function BudgetsPanel() {
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Budgets</h2>
       <p className="mb-3 text-xs text-text-muted">
-        Master data for a named period broken into per-account (optionally per-cost-center) budget lines, plus a
-        read-only actual-vs-budget report computed from posted journal entries. No version history, approval
-        workflow, or automated variance alerting in this slice — see Budget.cs's class doc comment.
+        Set a budget for a period, line by line per account (and optionally per cost center), then compare it with
+        actual figures from posted journal entries.
       </p>
 
       <Card className="mb-6">
@@ -491,9 +490,8 @@ function BudgetLinesSection({ companyId, budget, onClose }: BudgetLinesSectionPr
       <div className="mt-6">
         <h4 className="mb-2 text-sm font-semibold text-text">Actual vs. budget</h4>
         <p className="mb-3 text-xs text-text-muted">
-          Actual amounts come from Posted journal entries only, summed per account over this budget's period — not
-          filtered by cost center even when a line has one, since journal entry lines don't carry a cost center yet
-          (see GetBudgetVsActualQueryHandler's doc comment).
+          Actual amounts are posted journal entries, totalled per account over this budget's period. They are not
+          split by cost center.
         </p>
         <DataTable
           columns={[

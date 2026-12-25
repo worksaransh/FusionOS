@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { apiClient, ApiError } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
 import { useAuthStore, type AuthSession } from '../../../shared/auth/authStore';
+import { isPlatformAdminSession } from '../../../shared/auth/platformAdmin';
 import { ShieldCheck, Sparkles, Server, CheckCircle2, Lock, ArrowRight, Building2 } from 'lucide-react';
 
 const schema = z.object({
@@ -24,14 +25,10 @@ export function PlatformAdminLoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      email: 'admin@fusionos.com',
-      password: 'Password123!',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
   const loginMutation = useMutation({
@@ -43,14 +40,8 @@ export function PlatformAdminLoginPage() {
     onSuccess: (result) => {
       setSession(result);
 
-      // Validate @fusionos.com domain status
       const email = (result.email || '').toLowerCase();
-      const isOwner =
-        email.endsWith('@fusionos.com') ||
-        email.endsWith('@fusionos-test.local') ||
-        (result.permissions && result.permissions.includes('core.tenant.manage'));
-
-      if (isOwner) {
+      if (isPlatformAdminSession(result)) {
         navigate('/admin/platform');
       } else {
         setNonAdminNotice(
@@ -72,11 +63,6 @@ export function PlatformAdminLoginPage() {
   const onSubmit = (values: FormValues) => {
     setNonAdminNotice(null);
     loginMutation.mutate(values);
-  };
-
-  const handleFillOwnerCredentials = () => {
-    setValue('email', 'admin@fusionos.com');
-    setValue('password', 'Password123!');
   };
 
   return (
@@ -166,16 +152,6 @@ export function PlatformAdminLoginPage() {
           </form>
 
           {/* Quick Demo Fill Credentials Button */}
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={handleFillOwnerCredentials}
-              className="text-xs font-semibold text-purple-400 hover:text-purple-300 flex items-center gap-1"
-            >
-              <Sparkles className="h-3.5 w-3.5" /> Fill Owner Credentials (admin@fusionos.com)
-            </button>
-          </div>
-
           <div className="pt-2 text-center border-t border-slate-800">
             <Link
               to="/login"

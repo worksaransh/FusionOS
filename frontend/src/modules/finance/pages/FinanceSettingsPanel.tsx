@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/Card';
 import { EntityCombobox } from '../../../shared/ui/EntityCombobox';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useAccountOptions } from '../../../shared/api/entityOptions';
+import { useAuthStore } from '../../../shared/auth/authStore';
 
 const optionalUuid = z.union([z.string().uuid(), z.literal('')]);
 
@@ -101,6 +102,20 @@ export function FinanceSettingsPanel() {
       }
     },
   });
+
+  const canPostJournals = useAuthStore((s) => s.hasPermission('finance.journal-entry.post'));
+  const postMissing = useMutation({
+    mutationFn: () =>
+      apiClient.post<{ posted: number; alreadyPosted: number; totalAmount: number }>(
+        `/finance/settings/post-missing-invoice-journals?companyId=${companyId}`,
+        {},
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['journal-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['trial-balance'] });
+    },
+  });
+  const accountsReady = Boolean(settingsQuery.data?.defaultArAccountId && settingsQuery.data?.defaultSalesRevenueAccountId);
 
   if (!companyId) return null;
 
@@ -227,6 +242,33 @@ export function FinanceSettingsPanel() {
           <p role="alert" className="mt-2 text-sm text-danger">{updateSettings.error.problem.title}</p>
         )}
       </Card>
+
+      {canPostJournals && (
+        <Card className="mt-4">
+          <h3 className="text-sm font-semibold text-text">Invoices issued before these accounts were set</h3>
+          <p className="mt-1 text-sm text-text-muted">
+            Invoices issued while the receivables or sales revenue account was blank are in Receivables but have no
+            journal entry, so they are missing from the trial balance. This posts them now. Invoices that already have
+            their journal are skipped.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button type="button" disabled={!accountsReady || postMissing.isPending} onClick={() => postMissing.mutate()}>
+              {postMissing.isPending ? 'Posting…' : 'Post missing invoice journals'}
+            </Button>
+            {!accountsReady && <span className="text-xs text-text-muted">Save the receivables and sales revenue accounts first.</span>}
+            {postMissing.isSuccess && (
+              <span role="status" className="text-sm text-text">
+                Posted {postMissing.data.posted} invoice journals ({postMissing.data.totalAmount.toFixed(2)}); {postMissing.data.alreadyPosted} already had one.
+              </span>
+            )}
+            {postMissing.isError && (
+              <span role="alert" className="text-sm text-danger">
+                {postMissing.error instanceof ApiError ? Object.values(postMissing.error.problem.errors ?? {}).flat()[0] ?? postMissing.error.problem.title : 'Could not post the journals.'}
+              </span>
+            )}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

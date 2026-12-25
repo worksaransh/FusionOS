@@ -15,6 +15,7 @@ using FusionOS.Modules.Inventory.Application.Products.Commands.UpdateProduct;
 using FusionOS.Modules.Inventory.Application.Products.Queries.GetProductByBarcode;
 using FusionOS.Modules.Inventory.Application.Products.Queries.GetProductById;
 using FusionOS.Modules.Inventory.Application.Products.Queries.ListProducts;
+using FusionOS.Modules.Inventory.Application.Products.Queries.ListProductBrands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -69,9 +70,9 @@ public sealed class ProductsController : ControllerBase
     /// <summary>Lists products for a company with optional free-text search, paginated (default page size 25). Pass format=csv to download the page as a CSV file instead of JSON.</summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> List([FromQuery] Guid companyId, [FromQuery] string? search = null, [FromQuery] string? format = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> List([FromQuery] Guid companyId, [FromQuery] string? search = null, [FromQuery] string? format = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 25, [FromQuery] string? brand = null, CancellationToken cancellationToken = default)
     {
-        var result = await _sender.Send(new ListProductsQuery(companyId, search, page, pageSize), cancellationToken);
+        var result = await _sender.Send(new ListProductsQuery(companyId, search, page, pageSize, brand), cancellationToken);
         if (string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase))
         {
             var csv = CsvWriter.Write(result.Data);
@@ -81,13 +82,19 @@ public sealed class ProductsController : ControllerBase
     }
 
     /// <summary>Updates a product's name, unit of measure and description.</summary>
+    /// <summary>Distinct brand names used on this company's products (for the brand filter).</summary>
+    [HttpGet("brands")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Brands([FromQuery] Guid companyId, CancellationToken cancellationToken) =>
+        Ok(await _sender.Send(new ListProductBrandsQuery(companyId), cancellationToken));
+
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateProductRequest request, CancellationToken cancellationToken)
     {
-        var command = new UpdateProductCommand(request.CompanyId, id, request.Name, request.UnitOfMeasure, request.Description);
+        var command = new UpdateProductCommand(request.CompanyId, id, request.Name, request.UnitOfMeasure, request.Description, request.Brand);
         var result = await _sender.Send(command, cancellationToken);
         return Ok(result);
     }
@@ -225,7 +232,7 @@ public sealed class ProductsController : ControllerBase
 }
 
 /// <summary>Request body for product update — Id comes from the route, not the body.</summary>
-public sealed record UpdateProductRequest(Guid CompanyId, string Name, string UnitOfMeasure, string? Description);
+public sealed record UpdateProductRequest(Guid CompanyId, string Name, string UnitOfMeasure, string? Description, string? Brand = null);
 
 /// <summary>Request body for product deactivation — just carries CompanyId for tenant scoping.</summary>
 public sealed record DeactivateProductRequest(Guid CompanyId);

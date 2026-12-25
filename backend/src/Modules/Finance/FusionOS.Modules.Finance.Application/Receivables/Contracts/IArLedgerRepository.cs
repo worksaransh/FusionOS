@@ -4,6 +4,9 @@ public interface IArLedgerRepository
 {
     Task AddAsync(Domain.Receivables.ArLedgerEntry entry, CancellationToken cancellationToken = default);
 
+    /// <summary>Every invoice charge (positive entries; payments and credit notes are negative).</summary>
+    Task<IReadOnlyList<Domain.Receivables.ArLedgerEntry>> ListInvoiceChargesAsync(Guid companyId, CancellationToken cancellationToken = default);
+
     Task<decimal> SumAmountAsync(Guid companyId, Guid customerId, CancellationToken cancellationToken = default);
 
     /// <summary>Net of every charge/payment entry recorded against one specific invoice — used by RecordPaymentCommandHandler to reject a payment that would overpay that invoice.</summary>

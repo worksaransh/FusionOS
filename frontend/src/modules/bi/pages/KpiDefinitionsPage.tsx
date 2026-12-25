@@ -93,7 +93,7 @@ export function KpiDefinitionsPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">KPI Definitions</h1>
-      <p className="mb-4 text-sm text-text-muted">The KPI catalog — Business Intelligence, Phase 6.</p>
+      <p className="mb-4 text-sm text-text-muted">The KPI catalog</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createKpi.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-3">

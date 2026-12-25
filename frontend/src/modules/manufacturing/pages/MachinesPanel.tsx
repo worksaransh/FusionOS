@@ -82,7 +82,7 @@ export function MachinesPanel() {
   return (
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Machines</h2>
-      <p className="mb-3 text-sm text-text-muted">Equipment belonging to a work center, scheduled onto work order operations — Machine Scheduling, Phase 6.</p>
+      <p className="mb-3 text-sm text-text-muted">Equipment belonging to a work center, scheduled onto work order operations</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createMachine.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-3">

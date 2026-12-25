@@ -72,3 +72,6 @@ temp/
 
 # Local dev admin credentials
 .local-admin-credentials.txt
+
+# Role-wise demo account passwords (scripts/seed-role-accounts.py)
+.local-role-accounts.txt

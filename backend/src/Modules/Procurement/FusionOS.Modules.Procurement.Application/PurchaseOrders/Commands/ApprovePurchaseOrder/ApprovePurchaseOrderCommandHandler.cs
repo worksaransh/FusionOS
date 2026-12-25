@@ -35,6 +35,11 @@ public sealed class ApprovePurchaseOrderCommandHandler : IRequestHandler<Approve
         var order = await _repository.GetByIdAsync(request.CompanyId, request.PurchaseOrderId, cancellationToken)
             ?? throw new KeyNotFoundException($"Purchase order '{request.PurchaseOrderId}' was not found.");
 
+        // Approval comes after submission: a Draft can still be edited, so approving it
+        // directly would skip the submit step (and its zero-value check).
+        if (order.Status == Domain.PurchaseOrders.PurchaseOrderStatus.Draft)
+            throw new InvalidOperationException("Submit this purchase order for approval before approving it.");
+
         // Maker-checker fix (2026-07-14 sprint audit gap): a Purchase Order must not
         // be approved by the same user who created it. CreatedBy is stamped
         // automatically at Create-time by BaseDbContext.StampAudit() off

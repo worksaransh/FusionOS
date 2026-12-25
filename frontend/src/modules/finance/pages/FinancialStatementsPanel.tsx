@@ -257,7 +257,7 @@ export function FinancialStatementsPanel() {
 
       <h3 className="mb-2 mt-6 text-base font-semibold text-text">Cash Flow Statement (indirect method)</h3>
       <p className="mb-2 text-xs text-text-muted">
-        Uses the same P&amp;L period above. Derived entirely from GL/ledger balances, not a dedicated cash-transaction feed — Investing only reflects fixed-asset acquisitions (disposal proceeds are not tracked in this ledger), and Financing only reflects equity-account movement (loans, if any, are not separately tracked). See the backend report for the full documented scope.
+        Uses the same P&amp;L period above. Derived entirely from GL/ledger balances, not a dedicated cash-transaction feed. Investing shows fixed-asset purchases only, and Financing shows equity movements only (loans are not shown separately).
       </p>
       <Card>
         <p className="mb-2 text-sm font-medium text-text-muted">Operating activities</p>

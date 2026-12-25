@@ -105,7 +105,7 @@ export function IntegrationConnectorsPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Integration Connectors</h1>
-      <p className="mb-4 text-sm text-text-muted">The connector catalog — Integration Hub, Phase 9.</p>
+      <p className="mb-4 text-sm text-text-muted">The connector catalog</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createConnector.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">

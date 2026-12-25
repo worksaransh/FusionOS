@@ -10,6 +10,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         builder.ToTable("products");
         builder.Property(x => x.HsnCode).HasMaxLength(8);
+        builder.Property(x => x.Brand).HasMaxLength(100);
+        builder.HasIndex(x => new { x.CompanyId, x.Brand });
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Sku).HasMaxLength(50).IsRequired();
         builder.Property(p => p.Name).HasMaxLength(200).IsRequired();

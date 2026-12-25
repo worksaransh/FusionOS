@@ -89,9 +89,8 @@ export function ForecastsPanel() {
     <div className="mt-8">
       <h2 className="mb-1 text-lg font-semibold text-text">Demand Forecast</h2>
       <p className="mb-3 text-sm text-text-muted">
-        A genuine, deliberately simple statistical forecast (linear regression + moving average) computed from real
-        dispatch history — not a real ML model. See a product's projected daily demand and optionally record a
-        reorder recommendation from it.
+        A simple statistical forecast (trend line and moving average) from your dispatch history. See a product's
+        projected daily demand and, if you want, record a reorder recommendation from it.
       </p>
 
       <Card className="mb-6">

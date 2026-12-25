@@ -14,6 +14,10 @@ interface CrudListPageProps<T> {
   errorMessage: string;
   emptyMessage: string;
   rowKey: (row: T) => string;
+  /** Turn off the table's own pager when the screen pages on the server. */
+  enablePagination?: boolean;
+  /** Turn off the table's own search when the screen searches on the server. */
+  enableSearch?: boolean;
 }
 
 /**
@@ -34,6 +38,8 @@ export function CrudListPage<T>({
   errorMessage,
   emptyMessage,
   rowKey,
+  enablePagination,
+  enableSearch,
 }: CrudListPageProps<T>) {
   return (
     <div>
@@ -50,6 +56,8 @@ export function CrudListPage<T>({
           errorMessage={errorMessage}
           emptyMessage={emptyMessage}
           rowKey={rowKey}
+          {...(enablePagination !== undefined ? { enablePagination } : {})}
+          {...(enableSearch !== undefined ? { enableSearch } : {})}
         />
       </Card>
     </div>

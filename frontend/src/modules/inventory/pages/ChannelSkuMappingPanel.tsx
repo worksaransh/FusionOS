@@ -19,8 +19,7 @@ import {
   normalizeHeading,
   type ChannelListingDto,
   type MatchKind,
-  type ProductLite,
-} from '../channels/channels';
+  type ProductLite, mappedProductIds } from '../channels/channels';
 
 interface ReviewRow {
   line: number;
@@ -107,9 +106,9 @@ export function ChannelSkuMappingPanel() {
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const listings = useMemo(() => (listingsQuery.data ?? []).filter((l) => l.channel === channel), [listingsQuery.data, channel]);
   const activeListings = listings.filter((l) => l.status !== 'Inactive');
-  const mappedProductIds = new Set(activeListings.map((l) => l.productId));
+  const mappedIds = mappedProductIds(listings, channel);
   const activeProducts = products.filter((p) => p.isActive);
-  const unmapped = activeProducts.filter((p) => !mappedProductIds.has(p.id));
+  const unmapped = activeProducts.filter((p) => !mappedIds.has(p.id));
   const channelDef = CHANNELS.find((c) => c.id === channel)!;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['channel-listings', companyId] });
@@ -264,7 +263,7 @@ export function ChannelSkuMappingPanel() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           ['Active products', activeProducts.length],
-          [`Mapped on ${channel}`, mappedProductIds.size],
+          [`Mapped on ${channel}`, activeProducts.filter((p) => mappedIds.has(p.id)).length],
           ['Unmapped', unmapped.length],
           ['Inactive mappings', listings.length - activeListings.length],
         ].map(([label, n]) => (

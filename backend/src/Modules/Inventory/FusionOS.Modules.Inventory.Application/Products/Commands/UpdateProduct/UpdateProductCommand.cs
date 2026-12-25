@@ -8,7 +8,7 @@ namespace FusionOS.Modules.Inventory.Application.Products.Commands.UpdateProduct
 /// PermissionCatalog.cs — must be added centrally). Sku is intentionally not
 /// editable here — see Product.UpdateDetails.
 /// </summary>
-public sealed record UpdateProductCommand(Guid CompanyId, Guid Id, string Name, string UnitOfMeasure, string? Description)
+public sealed record UpdateProductCommand(Guid CompanyId, Guid Id, string Name, string UnitOfMeasure, string? Description, string? Brand = null)
     : ICommand<ProductDto>, IRequirePermission, IAuditableCommand
 {
     public string[] RequiredPermissions => new[] { "inventory.product.update" };

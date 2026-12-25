@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAuthStore } from '../shared/auth/authStore';
+import { isPlatformAdminSession } from '../shared/auth/platformAdmin';
 
 interface RequirePermissionProps {
   /**
@@ -40,5 +41,21 @@ export function RequirePermission({ permission, children }: RequirePermissionPro
     );
   }
 
+  return <>{children}</>;
+}
+
+/** Route gate for the platform-operator screens (tenant list, client onboarding). */
+export function RequirePlatformAdmin({ children }: { children: ReactNode }) {
+  const session = useAuthStore((s) => s.session);
+  if (!isPlatformAdminSession(session)) {
+    return (
+      <div className="p-6">
+        <h1 className="text-lg font-semibold text-text">Not authorized</h1>
+        <p className="mt-2 max-w-prose text-sm text-text-muted">
+          This screen is only for FusionOS platform administrators.
+        </p>
+      </div>
+    );
+  }
   return <>{children}</>;
 }

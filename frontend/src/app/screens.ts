@@ -15,6 +15,8 @@ export interface Screen {
   /** Panel component (file + export name) rendered on `/<module>/<slug>`. */
   panel?: string;
   slug?: string;
+  /** Permission for this screen when it differs from the module's (e.g. Payroll). */
+  permission?: string;
 }
 
 export interface ModuleWorkflow {
@@ -24,6 +26,8 @@ export interface ModuleWorkflow {
 }
 
 const p = (title: string, stage: string, description: string, panel: string, slug: string): Screen => ({ title, stage, description, panel, slug });
+/** Same as p(), for a screen gated by its own permission instead of the module's. */
+const pp = (title: string, stage: string, description: string, panel: string, slug: string, permission: string): Screen => ({ title, stage, description, panel, slug, permission });
 const x = (title: string, stage: string, description: string, to: string): Screen => ({ title, stage, description, to });
 
 export const WORKFLOWS: Record<string, ModuleWorkflow> = {
@@ -144,12 +148,12 @@ export const WORKFLOWS: Record<string, ModuleWorkflow> = {
     permission: 'hrms.employee.read',
     screens: [
       x('Employees', '1 · Hire', 'Employee master data.', '/hrms'),
-      p('Onboarding', '1 · Hire', 'Onboarding checklists.', 'OnboardingPanel', 'onboarding'),
-      p('Attendance', '2 · Time', 'Daily attendance.', 'AttendancePanel', 'attendance'),
-      p('Leave requests', '2 · Time', 'Request and approve leave.', 'LeaveRequestsPanel', 'leave-requests'),
-      p('Leave balances', '2 · Time', 'Leave entitlements.', 'LeaveBalancesPanel', 'leave-balances'),
-      p('Payroll', '3 · Pay', 'Run payroll.', 'PayrollPanel', 'payroll'),
-      p('Offboarding', '4 · Exit', 'Exit checklists.', 'OffboardingPanel', 'offboarding'),
+      pp('Onboarding', '1 · Hire', 'Onboarding checklists.', 'OnboardingPanel', 'onboarding', 'hrms.onboarding.read'),
+      pp('Attendance', '2 · Time', 'Daily attendance.', 'AttendancePanel', 'attendance', 'hrms.attendance.read'),
+      pp('Leave requests', '2 · Time', 'Request and approve leave.', 'LeaveRequestsPanel', 'leave-requests', 'hrms.leave-request.read'),
+      pp('Leave balances', '2 · Time', 'Leave entitlements.', 'LeaveBalancesPanel', 'leave-balances', 'hrms.leave-balance.read'),
+      pp('Payroll', '3 · Pay', 'Run payroll.', 'PayrollPanel', 'payroll', 'hrms.payroll.read'),
+      pp('Offboarding', '4 · Exit', 'Exit checklists.', 'OffboardingPanel', 'offboarding', 'hrms.offboarding.read'),
     ],
   },
   quality: {

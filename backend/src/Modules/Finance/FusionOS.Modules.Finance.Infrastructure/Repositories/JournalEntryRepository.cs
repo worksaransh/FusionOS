@@ -11,6 +11,9 @@ public sealed class JournalEntryRepository : IJournalEntryRepository
 
     public JournalEntryRepository(FinanceDbContext context) => _context = context;
 
+    public Task<bool> ExistsWithReferenceAsync(Guid companyId, string reference, CancellationToken cancellationToken = default) =>
+        _context.JournalEntries.AnyAsync(j => j.CompanyId == companyId && j.Reference == reference, cancellationToken);
+
     public Task<JournalEntry?> GetByIdAsync(Guid companyId, Guid id, CancellationToken cancellationToken = default) =>
         _context.JournalEntries.Include(e => e.Lines).FirstOrDefaultAsync(e => e.CompanyId == companyId && e.Id == id, cancellationToken);
 

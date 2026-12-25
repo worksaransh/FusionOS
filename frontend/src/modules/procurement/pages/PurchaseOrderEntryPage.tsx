@@ -253,14 +253,26 @@ export function PurchaseOrderEntryPage() {
                         {expanded === o.id ? 'Hide' : 'Display'}
                       </button>
                       {o.status === 'Draft' && (
-                        <>
-                          <button type="button" className="text-primary hover:underline" disabled={action.isPending} onClick={() => action.mutate({ id: o.id, verb: 'approve' })}>
-                            Approve
-                          </button>
-                          <button type="button" className="text-primary hover:underline" disabled={action.isPending} onClick={() => action.mutate({ id: o.id, verb: 'submit-for-approval' })}>
-                            Submit for approval
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          className="text-primary hover:underline disabled:cursor-not-allowed disabled:text-text-muted disabled:no-underline"
+                          disabled={action.isPending || o.totalAmount <= 0}
+                          title={o.totalAmount <= 0 ? 'Add prices first: a zero-value order cannot be submitted' : undefined}
+                          onClick={() => action.mutate({ id: o.id, verb: 'submit-for-approval' })}
+                        >
+                          Submit for approval
+                        </button>
+                      )}
+                      {o.status === 'PendingApproval' && (
+                        <button
+                          type="button"
+                          className="text-primary hover:underline"
+                          disabled={action.isPending}
+                          title="Someone other than the person who created the order must approve it"
+                          onClick={() => action.mutate({ id: o.id, verb: 'approve' })}
+                        >
+                          Approve
+                        </button>
                       )}
                       {(o.status === 'Approved' || o.status === 'PartiallyReceived') && (
                         <Link to="/inventory/migo" className="text-primary hover:underline">

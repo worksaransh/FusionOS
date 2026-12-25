@@ -11,6 +11,7 @@ import { StatusBadge } from '../../../shared/ui/StatusBadge';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { formatCurrencyAmount } from '../../../shared/currency/currencyStore';
 import { useBrandStore } from '../../../shared/brand/brandStore';
+import { useAuthStore } from '../../../shared/auth/authStore';
 import { Tag } from 'lucide-react';
 import type { PagedResult } from '../../../shared/api/types';
 
@@ -99,6 +100,16 @@ export function DashboardPage() {
   const { companyId } = useActiveCompany();
   const activeBrandId = useBrandStore((s) => s.activeBrandId);
   const navigate = useNavigate();
+  const can = useAuthStore((s) => s.hasPermission);
+  // Each widget loads and shows only for roles that may see its data (the API
+  // enforces the same codes; this keeps other roles from seeing empty or 0 figures).
+  const canSalesOrders = can('sales.sales-order.read');
+  const canPurchaseOrders = can('procurement.purchase-order.read');
+  const canStock = can('inventory.stock.read');
+  const canProducts = can('inventory.product.read');
+  const canReceivables = can('finance.receivable.read');
+  const canPayables = can('finance.payable.read');
+  const canScorecard = can('procurement.supplier-scorecard.read');
 
   // Date-range filter (Phase 2.3) shared by the AR/AP aging widgets. Empty string = no filter (all-time), matching the backend's optional fromDate/toDate.
   const [fromDate, setFromDate] = useState('');
@@ -112,13 +123,13 @@ export function DashboardPage() {
   const salesOrdersQuery = useQuery({
     queryKey: ['dashboard-sales-orders-count', companyId],
     queryFn: () => apiClient.get<PagedResult<SalesOrderSummaryDto>>(`/sales/sales-orders?companyId=${companyId}&page=1&pageSize=1`),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canSalesOrders,
   });
 
   const poStatusQuery = useQuery({
     queryKey: ['dashboard-po-status', companyId],
     queryFn: () => apiClient.get<PoStatusSummaryReportDto>(`/procurement/reports/po-status-summary?companyId=${companyId}`),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canPurchaseOrders,
   });
 
   const stockValuationQuery = useQuery({
@@ -128,7 +139,7 @@ export function DashboardPage() {
         setStockValuationFetchedAt(new Date());
         return data;
       }),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canStock,
   });
 
   const arAgingQuery = useQuery({
@@ -142,13 +153,21 @@ export function DashboardPage() {
           setArAgingFetchedAt(new Date());
           return data;
         }),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canReceivables,
   });
 
   const supplierScorecardQuery = useQuery({
     queryKey: ['dashboard-supplier-scorecard', companyId],
     queryFn: () => apiClient.get<SupplierScorecardLineDto[]>(`/procurement/reports/supplier-scorecard?companyId=${companyId}`),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canScorecard,
+  });
+
+  // Products with no stock record at all never appear in the valuation report,
+  // so count them separately instead of reporting "all levels healthy".
+  const productCountQuery = useQuery({
+    queryKey: ['dashboard-product-count', companyId],
+    queryFn: () => apiClient.get<PagedResult<unknown>>(`/inventory/products?companyId=${companyId}&page=1&pageSize=1`),
+    enabled: Boolean(companyId) && canStock && canProducts,
   });
 
   const apAgingQuery = useQuery({
@@ -162,35 +181,48 @@ export function DashboardPage() {
           setApAgingFetchedAt(new Date());
           return data;
         }),
-    enabled: Boolean(companyId),
+    enabled: Boolean(companyId) && canPayables,
   });
 
   if (!companyId) {
     return <p className="text-sm text-text-muted">Set an active company (top right) to see the dashboard.</p>;
   }
 
-  const pendingApprovals = poStatusQuery.data?.lines.find((l) => l.status === 'Draft')?.count ?? 0;
-  const lowStockLines = (stockValuationQuery.data?.lines ?? []).filter((l) => l.onHandQuantity < LOW_STOCK_THRESHOLD);
+  const pendingApprovals = poStatusQuery.data?.lines.find((l) => l.status === 'PendingApproval')?.count ?? 0;
+  const valuationLines = stockValuationQuery.data?.lines ?? [];
+  const lowStockLines = valuationLines.filter((l) => l.onHandQuantity < LOW_STOCK_THRESHOLD);
+  const neverStockedCount = productCountQuery.data
+    ? Math.max(0, productCountQuery.data.totalCount - valuationLines.length)
+    : 0;
+  const lowOrNoStock = lowStockLines.length + neverStockedCount;
+  const showAging = canReceivables || canPayables;
+  const hasAnyWidget = canSalesOrders || canPurchaseOrders || canStock || showAging || canScorecard;
 
   return (
     <div className="space-y-8">
       {/* Header Banner & Quick Action Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text">Executive Operating Dashboard</h1>
-          <p className="text-sm text-text-muted">Cross-module operational oversight for Active Company.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-text">Dashboard</h1>
+          <p className="text-sm text-text-muted">Figures for the areas your role covers.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => navigate('/inventory')} className="text-xs">
-            <Plus size={14} className="mr-1" /> New Product
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => navigate('/sales')} className="text-xs">
-            <ShoppingCart size={14} className="mr-1" /> Sales Order
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => navigate('/procurement')} className="text-xs">
-            <ShoppingBag size={14} className="mr-1" /> Purchase Order
-          </Button>
+          {can('inventory.product.create') && (
+            <Button type="button" onClick={() => navigate('/inventory')} className="text-xs">
+              <Plus size={14} className="mr-1" /> New Product
+            </Button>
+          )}
+          {can('sales.sales-order.create') && (
+            <Button type="button" variant="secondary" onClick={() => navigate('/sales')} className="text-xs">
+              <ShoppingCart size={14} className="mr-1" /> Sales Order
+            </Button>
+          )}
+          {can('procurement.purchase-order.create') && (
+            <Button type="button" variant="secondary" onClick={() => navigate('/procurement')} className="text-xs">
+              <ShoppingBag size={14} className="mr-1" /> Purchase Order
+            </Button>
+          )}
         </div>
       </div>
 
@@ -202,7 +234,16 @@ export function DashboardPage() {
         </div>
       )}
 
+      {!hasAnyWidget && (
+        <Card>
+          <p className="text-sm text-text-muted">
+            Your role has no dashboard figures. Use the menu on the left to open the screens you work with.
+          </p>
+        </Card>
+      )}
+
       {/* AR/AP Aging Date-Range Filter */}
+      {showAging && (
       <div className="flex flex-wrap items-end gap-3 rounded-md border border-border bg-surface p-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="dashboard-from-date" className="text-xs font-medium text-text-muted">
@@ -243,45 +284,48 @@ export function DashboardPage() {
         )}
         <p className="text-xs text-text-muted">Filters the AR/AP Aging widgets below. Leave blank for all-time.</p>
       </div>
+      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatsCard
+        {canSalesOrders && <StatsCard
           title="Open Sales Orders"
           value={salesOrdersQuery.isLoading ? '…' : String(salesOrdersQuery.data?.totalCount ?? 0)}
           description="Active customer fulfillment pipeline"
           icon={<ShoppingCart size={20} />}
-        />
-        <StatsCard
+        />}
+        {canPurchaseOrders && <StatsCard
           title="Pending PO Approvals"
           value={poStatusQuery.isLoading ? '…' : String(pendingApprovals)}
-          description="Draft purchase orders awaiting sign-off"
+          description="Purchase orders awaiting sign-off"
           icon={<ShoppingBag size={20} />}
-        />
-        <StatsCard
-          title="Low-Stock Items"
-          value={stockValuationQuery.isLoading ? '…' : String(lowStockLines.length)}
-          description={`Items below threshold (${LOW_STOCK_THRESHOLD} units)`}
+        />}
+        {canStock && <StatsCard
+          title="Low or No Stock"
+          value={stockValuationQuery.isLoading ? '…' : String(lowOrNoStock)}
+          description={`${lowStockLines.length} below ${LOW_STOCK_THRESHOLD} units, ${neverStockedCount} with no stock entered`}
           icon={<AlertTriangle size={20} />}
-        />
-        <StatsCard
+        />}
+        {canReceivables && <StatsCard
           title="AR Outstanding"
           value={arAgingQuery.isLoading ? '…' : formatCurrencyAmount(arAgingQuery.data?.grandTotal ?? 0)}
           description={`${arAgingQuery.data?.lines.length ?? 0} open invoice balances`}
           icon={<DollarSign size={20} />}
-        />
-        <StatsCard
+        />}
+        {canPayables && <StatsCard
           title="AP Outstanding"
           value={apAgingQuery.isLoading ? '…' : formatCurrencyAmount(apAgingQuery.data?.grandTotal ?? 0)}
           description={`${apAgingQuery.data?.lines.length ?? 0} open supplier payables`}
           icon={<CreditCard size={20} />}
-        />
+        />}
       </div>
 
       {/* Main Analytical Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Column: Receivables & Payables */}
+        {showAging && (
         <div className="space-y-6">
+          {canReceivables && (
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="flex items-baseline gap-2 text-lg font-semibold text-text">
@@ -338,7 +382,9 @@ export function DashboardPage() {
               />
             </Card>
           </div>
+          )}
 
+          {canPayables && (
           <div>
             <h2 className="mb-3 flex items-baseline gap-2 text-lg font-semibold text-text">
               Accounts Payable (AP) Aging
@@ -382,14 +428,17 @@ export function DashboardPage() {
               />
             </Card>
           </div>
+          )}
         </div>
+        )}
 
         {/* Right Column: Inventory & Procurement */}
         <div className="space-y-6">
+          {canStock && (
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="flex items-baseline gap-2 text-lg font-semibold text-text">
-                Low-Stock Stock Valuation Alert
+                Low-Stock Alert
                 <AsOfStamp date={stockValuationFetchedAt} />
               </h2>
               <Button type="button" variant="secondary" onClick={() => navigate('/inventory')} className="text-xs">
@@ -406,12 +455,14 @@ export function DashboardPage() {
                 ]}
                 rows={lowStockLines}
                 isLoading={stockValuationQuery.isLoading}
-                emptyMessage="All product stock levels are healthy."
+                emptyMessage={neverStockedCount > 0 ? `No item is below ${LOW_STOCK_THRESHOLD} units, but ${neverStockedCount} products have no stock entered yet.` : 'All product stock levels are healthy.'}
                 rowKey={(l) => l.productId}
               />
             </Card>
           </div>
+          )}
 
+          {canPurchaseOrders && (
           <div>
             <h2 className="mb-3 text-lg font-semibold text-text">Purchase Order Status Overview</h2>
             <Card>
@@ -427,7 +478,9 @@ export function DashboardPage() {
               />
             </Card>
           </div>
+          )}
 
+          {canScorecard && (
           <div>
             <h2 className="mb-3 text-lg font-semibold text-text">Supplier Performance Scorecard</h2>
             <Card>
@@ -445,6 +498,7 @@ export function DashboardPage() {
               />
             </Card>
           </div>
+          )}
         </div>
       </div>
     </div>

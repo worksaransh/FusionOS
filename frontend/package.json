@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node --max-http-header-size=65536 node_modules/vite/bin/vite.js",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "node --max-http-header-size=65536 node_modules/vite/bin/vite.js preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"

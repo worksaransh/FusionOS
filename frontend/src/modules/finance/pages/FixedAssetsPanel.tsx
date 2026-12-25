@@ -465,8 +465,8 @@ function FixedAssetEditPanel({ companyId, fixedAsset, onClose }: FixedAssetEditP
         <Button variant="secondary" onClick={onClose}>Close</Button>
       </div>
       <p className="mb-3 text-xs text-text-muted">
-        Only name and cost center are editable — acquisition cost, salvage value, useful life, and account references
-        are fixed at creation (see FixedAsset.UpdateDetails's own doc comment).
+        Only the name and cost center can be changed. Acquisition cost, salvage value, useful life and accounts are
+        fixed when the asset is created.
       </p>
       <form noValidate onSubmit={handleSubmit((values) => updateFixedAsset.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -545,9 +545,8 @@ function FixedAssetDisposePanel({ companyId, fixedAsset, onClose }: FixedAssetDi
       <p className="mb-3 text-xs text-text-muted">
         Records the disposal date and computes the disposal gain/loss (proceeds minus net book value as of that
         date). Use 0 proceeds for a simple discard/scrap. When Finance has the necessary default accounts configured,
-        a real Posted JournalEntry is also written to the GL — otherwise the disposal is still recorded and the
-        gain/loss figures below are still shown, just not posted (see DisposeFixedAssetCommandHandler's own doc
-        comment). This is a one-way business state change.
+        a journal entry is also posted to the ledger; otherwise the disposal is recorded and the gain/loss is shown
+        but not posted. A disposal cannot be undone.
       </p>
       <form noValidate onSubmit={handleSubmit((values) => disposeFixedAsset.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -639,9 +638,8 @@ function FixedAssetDepreciationSchedulePanel({ companyId, fixedAsset, onClose }:
         <Button variant="secondary" onClick={onClose}>Close</Button>
       </div>
       <p className="mb-3 text-xs text-text-muted">
-        Calculated on demand, straight-line, from this asset's own acquisition cost/salvage value/useful life. Nothing
-        here is persisted and no journal entry is ever created — see GetDepreciationScheduleQueryHandler's own doc
-        comment.
+        Straight-line schedule calculated from this asset's acquisition cost, salvage value and useful life. This
+        view posts nothing; use monthly depreciation posting for that.
       </p>
       <form noValidate className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">

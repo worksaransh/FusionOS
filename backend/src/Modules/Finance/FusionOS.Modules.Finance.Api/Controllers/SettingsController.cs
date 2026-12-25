@@ -1,4 +1,5 @@
 using FusionOS.Modules.Finance.Application.Settings.Commands.UpdateFinanceSettings;
+using FusionOS.Modules.Finance.Application.Settings.Commands.PostMissingInvoiceJournals;
 using FusionOS.Modules.Finance.Application.Settings.Queries.GetFinanceSettings;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +31,13 @@ public sealed class SettingsController : ControllerBase
         var result = await _sender.Send(new GetFinanceSettingsQuery(companyId), cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>Posts the GL journal for invoices issued before the default accounts were set.</summary>
+    [HttpPost("post-missing-invoice-journals")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> PostMissingInvoiceJournals([FromQuery] Guid companyId, CancellationToken cancellationToken) =>
+        Ok(await _sender.Send(new PostMissingInvoiceJournalsCommand(companyId), cancellationToken));
 
     [HttpPut]
     [ProducesResponseType(StatusCodes.Status200OK)]

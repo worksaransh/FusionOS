@@ -27,6 +27,7 @@ public sealed class CreateProductCommandHandler : IRequestHandler<CreateProductC
         }
 
         var product = Product.Create(request.CompanyId, request.Sku, request.Name, request.UnitOfMeasure, request.Description);
+        product.SetBrand(request.Brand);
 
         await _repository.AddAsync(product, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

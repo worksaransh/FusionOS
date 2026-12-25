@@ -12,8 +12,8 @@ public sealed class ListProductsQueryHandler : IRequestHandler<ListProductsQuery
 
     public async Task<PagedResult<ProductDto>> Handle(ListProductsQuery request, CancellationToken cancellationToken)
     {
-        var products = await _repository.ListAsync(request.CompanyId, request.Search, request.Page, request.PageSize, cancellationToken);
-        var total = await _repository.CountAsync(request.CompanyId, request.Search, cancellationToken);
+        var products = await _repository.ListAsync(request.CompanyId, request.Search, request.Page, request.PageSize, cancellationToken, request.Brand);
+        var total = await _repository.CountAsync(request.CompanyId, request.Search, cancellationToken, request.Brand);
 
         var dtos = products
             .Select(ProductMapper.ToDto)

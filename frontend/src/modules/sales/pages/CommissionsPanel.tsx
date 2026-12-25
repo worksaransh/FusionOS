@@ -41,6 +41,17 @@ export function CommissionsPanel() {
   const queryClient = useQueryClient();
 
   const userOptions = useUserOptions(companyId);
+  // Names for the tables. Needs user-list access; without it the short id is shown.
+  const usersQuery = useQuery({
+    queryKey: ['user-names', companyId],
+    queryFn: () => apiClient.get<Array<{ userId: string; email: string; fullName: string }>>(`/core/users?companyId=${companyId}`),
+    enabled: Boolean(companyId),
+    retry: false,
+  });
+  const userName = (id: string) => {
+    const u = usersQuery.data?.find((x) => x.userId === id);
+    return u ? u.fullName || u.email : id.slice(0, 8);
+  };
 
   const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -124,7 +135,7 @@ export function CommissionsPanel() {
         <Card className="mb-6">
           <DataTable
             columns={[
-              { header: 'User ID', render: (rate: SalesCommissionRateDto) => rate.userId },
+              { header: 'Salesperson', render: (rate: SalesCommissionRateDto) => userName(rate.userId) },
               { header: 'Rate %', render: (rate: SalesCommissionRateDto) => rate.ratePercentage.toString() },
             ]}
             rows={ratesQuery.data.data}
@@ -140,7 +151,7 @@ export function CommissionsPanel() {
           <h3 className="mb-2 text-sm font-semibold text-text">Invoiced revenue summary</h3>
           <DataTable
             columns={[
-              { header: 'User ID', render: (line: SalesCommissionSummaryLineDto) => line.userId },
+              { header: 'Salesperson', render: (line: SalesCommissionSummaryLineDto) => userName(line.userId) },
               { header: 'Invoiced revenue', render: (line: SalesCommissionSummaryLineDto) => line.totalInvoicedRevenue.toLocaleString() },
               { header: 'Rate %', render: (line: SalesCommissionSummaryLineDto) => line.ratePercentage.toString() },
               { header: 'Commission', render: (line: SalesCommissionSummaryLineDto) => line.commissionAmount.toLocaleString() },

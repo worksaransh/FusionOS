@@ -67,7 +67,7 @@ export function PlatformDeveloperDashboardPage() {
           icon={<Database size={20} className="text-emerald-500" />}
         />
         <StatsCard
-          title="API Host Host Status"
+          title="API Host Status"
           value="Online (0.0.0.0:5000)"
           description="Latency ~2ms • Health Status 🟢"
           icon={<Server size={20} className="text-purple-500" />}

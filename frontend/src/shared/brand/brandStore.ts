@@ -38,3 +38,22 @@ export const useBrandStore = create<BrandState>()(
     { name: 'fusionos.active-brand-store' }
   )
 );
+
+/**
+ * Brand name to filter products by for the header's active brand (matched on
+ * the product's Brand field), or null when "All brands" is selected.
+ */
+export function activeBrandName(brands: BrandInfo[], activeBrandId: string): string | null {
+  if (!activeBrandId || activeBrandId === 'ALL') return null;
+  const hit = brands.find((b) => b.code === activeBrandId || b.id === activeBrandId);
+  return hit?.name ?? activeBrandId;
+}
+
+/** Profile brands plus brand names already used on products, without duplicates. */
+export function mergeBrands(profileBrands: BrandInfo[], productBrands: string[] | undefined): BrandInfo[] {
+  const seen = new Set(profileBrands.map((b) => b.name.trim().toLowerCase()));
+  const extra = (productBrands ?? [])
+    .filter((name) => !seen.has(name.trim().toLowerCase()))
+    .map((name) => ({ id: `product:${name}`, code: name, name }));
+  return [...profileBrands, ...extra];
+}

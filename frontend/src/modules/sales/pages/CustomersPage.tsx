@@ -91,7 +91,7 @@ export function CustomersPage() {
     <div>
       <CrudListPage<CustomerDto>
       title="Customers"
-      description="Customer master data — Sales, Phase 1"
+      description="Customer master data"
       rows={customersQuery.data?.data}
       isLoading={customersQuery.isLoading}
       isError={customersQuery.isError}

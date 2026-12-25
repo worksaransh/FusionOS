@@ -191,7 +191,7 @@ export function CompanyProfilePage() {
     const brand: BrandItem = {
       id: `b_${Date.now()}`,
       name: newBrand.name.trim(),
-      tagline: newBrand.tagline.trim() || 'Quality Products',
+      tagline: newBrand.tagline.trim(),
       category: newBrand.category,
       code: newBrand.code.trim() || `BRD-0${brands.length + 1}`,
     };
@@ -244,7 +244,7 @@ export function CompanyProfilePage() {
 
       {companyQuery.isError && (
         <Card className="p-6 text-center text-danger">
-          Could not load company profile. Please ensure the backend API host is running.
+          Could not load company profile. Check that the FusionOS server is running.
         </Card>
       )}
 

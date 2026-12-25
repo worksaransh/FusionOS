@@ -106,7 +106,7 @@ export function MaintenanceDashboardPanel() {
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Maintenance Dashboard</h1>
       <p className="mb-4 text-sm text-text-muted">
-        A due-date-sorted upcoming maintenance list, not a calendar grid — see this panel's doc comment for scope.
+        Upcoming maintenance, soonest first.
       </p>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">

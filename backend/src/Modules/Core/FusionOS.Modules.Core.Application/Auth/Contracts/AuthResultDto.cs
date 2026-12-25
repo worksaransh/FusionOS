@@ -10,6 +10,7 @@ public sealed record AuthResultDto(
     string AccessToken,
     DateTimeOffset AccessTokenExpiresAt,
     string RefreshToken,
-    DateTimeOffset RefreshTokenExpiresAt);
+    DateTimeOffset RefreshTokenExpiresAt,
+    string? RoleName = null);
 
 public sealed record UserDto(Guid Id, string Email, string FullName, bool IsActive, DateTimeOffset CreatedAt);

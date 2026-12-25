@@ -61,8 +61,8 @@ export function KpiNarrativeReportPanel() {
     <Card className="mt-6">
       <h2 className="mb-1 text-lg font-semibold text-text">KPI Narrative Report</h2>
       <p className="mb-4 text-sm text-text-muted">
-        Generates a plain-English summary and real trend numbers from a KPI&rsquo;s own recorded
-        snapshot history — Business Intelligence, Phase 6 data, Phase 8 narrative layer.
+        Generates a plain-English summary and trend figures from a KPI&rsquo;s recorded
+        snapshot history.
       </p>
 
       <form noValidate

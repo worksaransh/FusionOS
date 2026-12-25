@@ -103,7 +103,7 @@ export function AssetsPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Assets</h1>
-      <p className="mb-4 text-sm text-text-muted">The machine register — Maintenance, Phase 5.</p>
+      <p className="mb-4 text-sm text-text-muted">The machine register</p>
 
 
       <Card className="mb-6">

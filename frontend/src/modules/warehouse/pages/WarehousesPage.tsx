@@ -81,7 +81,7 @@ export function WarehousesPage() {
     <div>
       <CrudListPage<WarehouseDto>
       title="Warehouses"
-      description="Physical locations — Warehouse Management, Phase 1"
+      description="Physical locations"
       rows={warehousesQuery.data?.data}
       isLoading={warehousesQuery.isLoading}
       isError={warehousesQuery.isError}

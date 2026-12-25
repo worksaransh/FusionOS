@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { apiClient, ApiError } from '../../../shared/api/client';
-import { useAuthStore, type AuthSession } from '../../../shared/auth/authStore';
+import { useAuthStore, lastSignedInUserId, type AuthSession } from '../../../shared/auth/authStore';
+import { queryClient } from '../../../shared/api/queryClient';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { Button } from '../../../shared/ui/Button';
 import { Building2, ShieldCheck, ArrowRight } from 'lucide-react';
@@ -36,9 +37,14 @@ export function LoginPage() {
         password: values.password.trim(),
       }),
     onSuccess: (session) => {
+      // Return to the page a timed-out user was on only if it is the same person
+      // signing back in; anyone else starts on their own dashboard.
+      const sameUser = lastSignedInUserId() === session.userId;
+      if (!sameUser) queryClient.clear();
       setSession(session);
       if (session.companyId) setCompanyId(session.companyId);
-      const redirectTo = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+      const from = (location.state as { from?: string } | null)?.from;
+      const redirectTo = sameUser && from ? from : '/dashboard';
       navigate(redirectTo, { replace: true });
     },
     onError: (error) => {

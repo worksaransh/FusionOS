@@ -107,7 +107,7 @@ export function AccountsPage() {
     <div>
       <CrudListPage<AccountDto>
       title="Chart of Accounts"
-      description="General Ledger accounts — Finance, Phase 2"
+      description="General Ledger accounts"
       rows={accountsQuery.data?.data}
       isLoading={accountsQuery.isLoading}
       isError={accountsQuery.isError}

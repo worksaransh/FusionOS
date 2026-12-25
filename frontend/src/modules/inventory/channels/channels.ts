@@ -47,6 +47,8 @@ export interface ProductLite {
   unitOfMeasure: string;
   isActive: boolean;
   barcode: string | null;
+  hsnCode?: string | null;
+  brand?: string | null;
 }
 
 /** Headings used by channel catalogue exports, for auto-detecting columns in a mapping file. */
@@ -147,5 +149,13 @@ export function matchProduct(
   return { product: null, kind: 'none' };
 }
 
-export const hsnOf = (p: ProductLite) => /HSN\s*(\d{4,8})/i.exec(p.description ?? '')?.[1] ?? '';
+export const hsnOf = (p: ProductLite) => p.hsnCode || (/HSN\s*(\d{4,8})/i.exec(p.description ?? '')?.[1] ?? '');
+
+/**
+ * Products with a live (not Inactive) listing on the channel. The one rule both
+ * Channel SKU mapping and Marketplace listing upload use for "mapped".
+ */
+export function mappedProductIds(listings: ChannelListingDto[] | undefined, channel: string): Set<string> {
+  return new Set((listings ?? []).filter((l) => l.channel === channel && l.status !== 'Inactive').map((l) => l.productId));
+}
 export const handleOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);

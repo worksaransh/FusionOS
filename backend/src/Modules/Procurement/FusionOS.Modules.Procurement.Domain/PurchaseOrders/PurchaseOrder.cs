@@ -85,6 +85,8 @@ public sealed class PurchaseOrder : TenantAggregateRoot
             throw new InvalidOperationException($"Only a Draft purchase order can be submitted for approval (current status: {Status}).");
         if (requestedByUserId == Guid.Empty)
             throw new ArgumentException("Requested-by user id is required.", nameof(requestedByUserId));
+        if (TotalAmount <= 0m)
+            throw new InvalidOperationException("A purchase order with a zero total cannot be submitted for approval. Add prices to its lines first.");
 
         Status = PurchaseOrderStatus.PendingApproval;
         Raise(new PurchaseOrderSubmittedForApproval(

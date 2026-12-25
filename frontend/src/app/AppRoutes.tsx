@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './layout/AppShell';
 import { RequireAuth } from './RequireAuth';
-import { RequirePermission } from './RequirePermission';
+import { RequirePermission, RequirePlatformAdmin } from './RequirePermission';
 import { useAuthStore } from '../shared/auth/authStore';
 import { LoginPage } from '../modules/core/pages/LoginPage';
 import { PlatformAdminLoginPage } from '../modules/core/pages/PlatformAdminLoginPage';
@@ -172,7 +172,7 @@ export function AppRoutes() {
           <Route
             path="/core/roles"
             element={
-              <RequirePermission permission="core.role.manage">
+              <RequirePermission permission={['core.role.manage', 'core.audit.read']}>
                 <Suspense fallback={<RouteFallback />}>
                   <RolesPage />
                 </Suspense>
@@ -226,17 +226,21 @@ export function AppRoutes() {
           <Route
             path="/admin/platform"
             element={
-              <Suspense fallback={<RouteFallback />}>
-                <PlatformDeveloperDashboardPage />
-              </Suspense>
+              <RequirePlatformAdmin>
+                <Suspense fallback={<RouteFallback />}>
+                  <PlatformDeveloperDashboardPage />
+                </Suspense>
+              </RequirePlatformAdmin>
             }
           />
           <Route
             path="/onboarding"
             element={
-              <Suspense fallback={<RouteFallback />}>
-                <OnboardingExecutivePage />
-              </Suspense>
+              <RequirePlatformAdmin>
+                <Suspense fallback={<RouteFallback />}>
+                  <OnboardingExecutivePage />
+                </Suspense>
+              </RequirePlatformAdmin>
             }
           />
           <Route

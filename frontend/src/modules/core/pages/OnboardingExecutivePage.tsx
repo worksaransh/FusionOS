@@ -51,7 +51,7 @@ export function OnboardingExecutivePage() {
   // Client Owner Credentials
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerName, setOwnerName] = useState('');
-  const [ownerPassword, setOwnerPassword] = useState('Password123!');
+  const [ownerPassword, setOwnerPassword] = useState('');
 
   // Team Accounts to Provision
   const [provisionTeams, setProvisionTeams] = useState<string[]>([

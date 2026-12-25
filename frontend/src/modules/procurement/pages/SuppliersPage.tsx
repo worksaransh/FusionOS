@@ -90,7 +90,7 @@ export function SuppliersPage() {
     <div>
       <CrudListPage<SupplierDto>
       title="Suppliers"
-      description="Supplier master data — Procurement, Phase 1"
+      description="Supplier master data"
       rows={suppliersQuery.data?.data}
       isLoading={suppliersQuery.isLoading}
       isError={suppliersQuery.isError}

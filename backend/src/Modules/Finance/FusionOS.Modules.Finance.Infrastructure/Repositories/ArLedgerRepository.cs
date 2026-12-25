@@ -58,6 +58,12 @@ public sealed class ArLedgerRepository : IArLedgerRepository
             .Where(x => x.CompanyId == companyId && x.TransactionDate >= dateFrom && x.TransactionDate <= dateTo)
             .SumAsync(x => x.Amount, cancellationToken);
 
+    public async Task<IReadOnlyList<ArLedgerEntry>> ListInvoiceChargesAsync(Guid companyId, CancellationToken cancellationToken = default) =>
+        await _context.ArLedgerEntries
+            .Where(x => x.CompanyId == companyId && x.Amount > 0)
+            .OrderBy(x => x.TransactionDate)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlySet<Guid>> ListDistinctInvoiceIdsAsync(Guid companyId, CancellationToken cancellationToken = default)
     {
         var ids = await _context.ArLedgerEntries

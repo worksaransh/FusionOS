@@ -31,6 +31,17 @@ public class PurchaseOrderTests
     }
 
     [Fact]
+    public void SubmitForApproval_WithZeroTotal_Throws()
+    {
+        var order = PurchaseOrder.Create(Guid.NewGuid(), Guid.NewGuid(), new[] { new PurchaseOrderLineInput(Guid.NewGuid(), 10m, 0m) });
+
+        var act = () => order.SubmitForApproval(Guid.NewGuid());
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*zero total*");
+        order.Status.Should().Be(PurchaseOrderStatus.Draft);
+    }
+
+    [Fact]
     public void Approve_FromDraft_TransitionsToApprovedAndRaisesEvent()
     {
         var order = PurchaseOrder.Create(Guid.NewGuid(), Guid.NewGuid(), OneLine);

@@ -335,8 +335,7 @@ function ConvertAmountWidget({ companyId }: { companyId: string }) {
     <Card className="mt-6">
       <h3 className="mb-3 text-sm font-semibold text-text">Convert an amount</h3>
       <p className="mb-3 text-xs text-text-muted">
-        Looks up the latest active rate for the pair and multiplies — a pure, read-only utility, not wired into any
-        other screen's totals.
+        Converts using the latest active rate for the currency pair. Nothing is saved.
       </p>
       <form noValidate onSubmit={handleSubmit((values) => convert.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm">

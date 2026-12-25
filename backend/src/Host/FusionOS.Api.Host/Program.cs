@@ -34,6 +34,10 @@ if (args.Length > 0 && args[0] == "--generate-signing-key")
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Browsers send every localhost cookie (from any app on any port) with each request;
+// a few dev apps push that past Kestrel's 32 KB default and sign-in fails with 431.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestHeadersTotalSize = 64 * 1024);
+
 // --- Run as a supervised Windows Service when launched by SCM, or as a plain
 // console process otherwise (dev / docker) — UseWindowsService() detects which
 // at startup and is a no-op outside that context, so this line is safe for

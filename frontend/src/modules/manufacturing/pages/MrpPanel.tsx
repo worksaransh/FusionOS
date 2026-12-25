@@ -68,7 +68,7 @@ export function MrpPanel() {
       <h2 className="mb-3 text-lg font-semibold text-text">Material Requirements Planning</h2>
       <p className="mb-4 text-sm text-text-muted">
         Build a demand list, then run a gross-requirements explosion across every demand
-        line's bill of materials — Manufacturing, Phase 6.
+        line's bill of materials.
       </p>
 
       <Card className="mb-6">

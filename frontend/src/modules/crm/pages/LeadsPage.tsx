@@ -219,7 +219,7 @@ export function LeadsPage() {
               render: (row: LeadDto) => (
                 <span
                   className="inline-flex min-w-[2.5rem] justify-center rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-text"
-                  title="Rules-based score (0-100) — see LeadScoringService on the backend."
+                  title="Rules-based score from 0 to 100"
                 >
                   {row.score}
                 </span>

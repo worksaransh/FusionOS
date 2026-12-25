@@ -87,7 +87,7 @@ export function WorkCentersPanel() {
   return (
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Work Centers</h2>
-      <p className="mb-3 text-sm text-text-muted">Master data for a shop-floor work center's daily capacity — Capacity Planning, Phase 6.</p>
+      <p className="mb-3 text-sm text-text-muted">Master data for a shop-floor work center's daily capacity</p>
 
       <Card className="mb-6">
         <form noValidate onSubmit={handleSubmit((values) => createWorkCenter.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-3">

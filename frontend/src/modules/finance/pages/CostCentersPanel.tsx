@@ -100,7 +100,7 @@ export function CostCentersPanel() {
     <div className="mt-8">
       <h2 className="mb-3 text-lg font-semibold text-text">Cost Centers</h2>
       <p className="mb-3 text-xs text-text-muted">
-        Pure master data used to tag spend — not yet attached to journal lines (see CostCenter.cs).
+        Cost centers group spending by department or activity, for budgets and fixed assets.
       </p>
 
       <Card className="mb-6">

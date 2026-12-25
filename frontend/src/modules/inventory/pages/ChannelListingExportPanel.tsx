@@ -7,7 +7,7 @@ import { Card } from '../../../shared/ui/Card';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { downloadTable, exportFileBase, type ExportCell, type ExportFormat } from '../../../shared/export/exportTable';
 import type { PagedResult } from '../../../shared/api/types';
-import { CHANNELS, handleOf, hsnOf, type ChannelListingDto, type ProductLite } from '../channels/channels';
+import { CHANNELS, handleOf, hsnOf, mappedProductIds, type ChannelListingDto, type ProductLite } from '../channels/channels';
 
 type Scope = 'all' | 'mapped' | 'unmapped';
 interface Line {
@@ -98,7 +98,8 @@ export function ChannelListingExportPanel() {
   const [defaultMrp, setDefaultMrp] = useState('');
   const [vendor, setVendor] = useState('');
   const [sla, setSla] = useState(2);
-  const [recordListed, setRecordListed] = useState(true);
+  // Off by default: downloading a file is not the same as uploading it to the channel.
+  const [recordListed, setRecordListed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -106,6 +107,7 @@ export function ChannelListingExportPanel() {
   const listingsQuery = useQuery({ queryKey: ['channel-listings', companyId], queryFn: () => fetchAll<ChannelListingDto>(`/inventory/channel-listings?companyId=${companyId}`), enabled: Boolean(companyId) });
 
   const channelDef = CHANNELS.find((c) => c.id === channel)!;
+  const mappedIds = useMemo(() => mappedProductIds(listingsQuery.data, channel), [listingsQuery.data, channel]);
   const listingByProduct = useMemo(() => {
     const m = new Map<string, ChannelListingDto>();
     (listingsQuery.data ?? []).filter((l) => l.channel === channel && l.status !== 'Inactive').forEach((l) => { if (!m.has(l.productId)) m.set(l.productId, l); });
@@ -186,7 +188,13 @@ export function ChannelListingExportPanel() {
           </label>
           <div className="flex flex-col justify-end text-sm text-text-muted">
             <span><strong className="text-text">{selected.length}</strong> product(s) selected</span>
-            <span>{listingByProduct.size} mapped on {channel}</span>
+            <span>
+              {listingsQuery.isLoading || productsQuery.isLoading
+                ? 'Loading mappings…'
+                : listingsQuery.isError || productsQuery.isError
+                  ? 'Could not load mappings — try again'
+                  : `${(productsQuery.data ?? []).filter((p) => p.isActive && mappedIds.has(p.id)).length} mapped on ${channel}`}
+            </span>
           </div>
           <label className="flex flex-col gap-1 text-sm">
             Default selling price (if not mapped)

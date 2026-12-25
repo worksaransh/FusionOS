@@ -22,6 +22,8 @@ public sealed class Product : TenantAggregateRoot
     public string? Barcode { get; private set; }
     /// <summary>HSN (goods) or SAC (services) code, 4/6/8 digits — required on GST invoices and GSTR-1.</summary>
     public string? HsnCode { get; private set; }
+    /// <summary>Brand the product is sold under (e.g. "Parker"); drives the brand filter.</summary>
+    public string? Brand { get; private set; }
     public IReadOnlyList<ProductUnitOfMeasureConversion> UnitOfMeasureConversions => _unitOfMeasureConversions.AsReadOnly();
     public IReadOnlyList<ProductVariant> Variants => _variants.AsReadOnly();
 
@@ -151,6 +153,14 @@ public sealed class Product : TenantAggregateRoot
             throw new ArgumentException("Barcode must be 64 characters or fewer.", nameof(barcode));
 
         Barcode = trimmed;
+    }
+
+    public void SetBrand(string? brand)
+    {
+        var value = string.IsNullOrWhiteSpace(brand) ? null : brand.Trim();
+        if (value is { Length: > 100 })
+            throw new ArgumentException("Brand must be 100 characters or fewer.", nameof(brand));
+        Brand = value;
     }
 
     public void SetHsnCode(string? hsnCode)

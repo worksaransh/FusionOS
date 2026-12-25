@@ -96,8 +96,8 @@ export function PayrollPanel() {
     <div className="mt-8">
       <h2 className="mb-1 text-lg font-semibold text-text">Payroll</h2>
       <p className="mb-3 text-sm text-text-muted">
-        Payroll skeleton only — gross pay always equals base salary. No allowances, deductions, or tax
-        withholding are calculated in this slice.
+        Gross pay is the base salary. Allowances, deductions (PF, ESI, professional tax) and TDS are not calculated
+        yet, so add them outside FusionOS for now.
       </p>
 
       <Card className="mb-6">

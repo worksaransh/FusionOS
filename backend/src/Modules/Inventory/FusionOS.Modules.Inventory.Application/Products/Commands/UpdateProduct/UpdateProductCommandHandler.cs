@@ -31,6 +31,9 @@ public sealed class UpdateProductCommandHandler : IRequestHandler<UpdateProductC
         }
 
         product.UpdateDetails(request.Name, request.UnitOfMeasure, request.Description);
+        // null = leave the brand as it is; "" clears it.
+        if (request.Brand is not null)
+            product.SetBrand(request.Brand);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ProductMapper.ToDto(product);

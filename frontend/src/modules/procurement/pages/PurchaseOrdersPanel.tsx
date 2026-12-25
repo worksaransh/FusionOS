@@ -212,23 +212,29 @@ export function PurchaseOrdersPanel() {
                   return (
                     <div className="flex flex-wrap gap-2">
                       {order.status === 'Draft' && (
-                        <>
-                          <Button variant="secondary" onClick={() => approveOrder.mutate(order.id)} disabled={approveOrder.isPending}>
-                            Approve
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            onClick={() => submitForApproval.mutate(order.id)}
-                            disabled={submitForApproval.isPending}
-                          >
-                            Submit for approval
-                          </Button>
-                        </>
+                        <Button
+                          variant="secondary"
+                          onClick={() => submitForApproval.mutate(order.id)}
+                          disabled={submitForApproval.isPending || order.totalAmount <= 0}
+                          title={order.totalAmount <= 0 ? 'Add prices first: a zero-value order cannot be submitted' : undefined}
+                        >
+                          Submit for approval
+                        </Button>
                       )}
                       {order.status === 'PendingApproval' && (
-                        <Link to="/core/approvals" className="text-sm text-primary underline">
-                          View in Approvals
-                        </Link>
+                        <>
+                          <Button
+                            variant="secondary"
+                            onClick={() => approveOrder.mutate(order.id)}
+                            disabled={approveOrder.isPending}
+                            title="Someone other than the person who created the order must approve it"
+                          >
+                            Approve
+                          </Button>
+                          <Link to="/core/approvals" className="text-sm text-primary underline">
+                            View in Approvals
+                          </Link>
+                        </>
                       )}
                       {rejectable && (
                         <Button
@@ -276,6 +282,13 @@ export function PurchaseOrdersPanel() {
         </Card>
       )}
       {expandedOrderId && <ActivityTimelinePanel entityType="PurchaseOrder" entityId={expandedOrderId} />}
+      {[approveOrder, submitForApproval].map((m, i) =>
+        m.isError ? (
+          <p key={i} role="alert" className="mt-2 text-sm text-danger">
+            {m.error instanceof ApiError ? m.error.problem.detail ?? m.error.problem.title : 'That action failed.'}
+          </p>
+        ) : null,
+      )}
       {createOrder.isError && createOrder.error instanceof ApiError && (
         <p role="alert" className="mt-2 text-sm text-danger">{createOrder.error.problem.title}</p>
       )}

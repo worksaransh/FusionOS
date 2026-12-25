@@ -127,7 +127,7 @@ export function InspectionsPage() {
     <div>
       <h1 className="mb-1 text-xl font-semibold text-text">Inspections</h1>
       <p className="mb-4 text-sm text-text-muted">
-        Checklist inspection of a Work Order's output or a Goods Receipt — Quality, Phase 5.
+        Checklist inspection of a work order's output or a goods receipt.
       </p>
 
       <Card className="mb-6">

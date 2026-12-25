@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentValidation;
 using FusionOS.BuildingBlocks.Application.Behaviors;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FusionOS.BuildingBlocks.Application;
 
@@ -20,12 +21,15 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
         services.AddValidatorsFromAssembly(assembly);
 
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(PlanEntitlementBehavior<,>));
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(TenantIsolationBehavior<,>));
-        services.AddTransient(typeof(MediatR.IPipelineBehavior<,>), typeof(AuditBehavior<,>));
+        // Every module calls this, so the shared pipeline must be registered once only
+        // (TryAddEnumerable skips an identical registration). Plain AddTransient here ran
+        // each behavior once per module (16x): audit rows written 16 times per command.
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(LoggingBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(ValidationBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(PlanEntitlementBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(TenantIsolationBehavior<,>)));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(MediatR.IPipelineBehavior<,>), typeof(AuditBehavior<,>)));
 
         return services;
     }

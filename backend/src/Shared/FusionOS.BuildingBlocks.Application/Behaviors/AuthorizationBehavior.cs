@@ -50,6 +50,11 @@ public sealed class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavi
                 if (!_currentUser.HasPermission(permission))
                     throw new ForbiddenException(permission);
             }
+
+            if (request is IRequireAnyPermission anyOf
+                && anyOf.AnyOfPermissions.Length > 0
+                && !anyOf.AnyOfPermissions.Any(_currentUser.HasPermission))
+                throw new ForbiddenException(string.Join(" or ", anyOf.AnyOfPermissions));
         }
         else if (request is not IPubliclyAccessible)
         {
