@@ -143,8 +143,9 @@ export function ProductsPage() {
   const totalCount = productsQuery.data?.totalCount ?? 0;
   const lastPage = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<z.input<typeof schema>, unknown, FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: { itemType: 'FG' },
   });
 
   const createProduct = useMutation({

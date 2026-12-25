@@ -11,6 +11,8 @@ export interface ProblemDetails {
   type?: string;
   title: string;
   status: number;
+  /** RFC 7807 human-readable explanation, when the API supplies one. */
+  detail?: string;
   traceId?: string;
   errors?: Record<string, string[]>;
 }

@@ -64,6 +64,28 @@ const MODULE_SUBITEMS: Record<string, NavSubItem[]> = Object.fromEntries(
   ]),
 );
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex min-h-10 items-center gap-2.5 rounded-control px-2.5 py-2 transition-colors pointer-coarse:min-h-11 ${
+    isActive ? 'bg-primary text-primary-foreground font-medium shadow-card' : 'text-text-secondary hover:bg-surface-muted hover:text-text'
+  }`;
+
+/** Bottom tab bar on phones: Home + the first three of these the role can open + Menu. */
+const TAB_MODULES: Array<{ name: string; label: string; icon: React.ReactNode }> = [
+  { name: 'sales', label: 'Sales', icon: <TrendingUp size={20} /> },
+  { name: 'procurement', label: 'Purchase', icon: <ShoppingBag size={20} /> },
+  { name: 'inventory', label: 'Stock', icon: <Package size={20} /> },
+  { name: 'finance', label: 'Finance', icon: <DollarSign size={20} /> },
+  { name: 'manufacturing', label: 'Production', icon: <Factory size={20} /> },
+  { name: 'crm', label: 'CRM', icon: <Users size={20} /> },
+  { name: 'hrms', label: 'People', icon: <UserCheck size={20} /> },
+];
+
+function tabClass(active: boolean) {
+  return `press relative flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+    active ? 'text-primary after:absolute after:top-0 after:h-0.5 after:w-8 after:rounded-full after:bg-primary' : 'text-text-muted hover:text-text'
+  }`;
+}
+
 function isSubActive(sub: NavSubItem, pathname: string, search: string): boolean {
   const [subPath, subQuery] = sub.to.split('?');
   if (pathname !== subPath) return false;
@@ -240,6 +262,99 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Drawer: close on Escape and on navigation, lock page scroll while open.
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsSidebarOpen(false);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isSidebarOpen]);
+  useEffect(() => setIsSidebarOpen(false), [location.pathname, location.search]);
+
+  const tabModules = TAB_MODULES.filter((t) => visibleModules.some((m) => m.name === t.name)).slice(0, 3);
+  const initials = (session?.email ?? '?').slice(0, 2).toUpperCase();
+
+  const renderContext = (stacked: boolean) => (
+    <div className={stacked ? 'flex flex-col gap-2 rounded-card border border-border bg-surface-muted/60 p-2.5 text-sm' : 'flex items-center gap-2.5 rounded-xl border border-border bg-surface-muted/60 px-3 py-1.5 text-xs'}>
+                {/* 1. Company Tenant Context */}
+                <div className="flex items-center gap-1.5 font-medium text-text">
+                  <Building2 size={15} className="text-primary shrink-0" />
+                  {isPlatformAdmin ? (
+                    allCompaniesQuery.data?.data && allCompaniesQuery.data.data.length > 0 ? (
+                      <select
+                        value={companyId}
+                        onChange={(e) => setCompanyId(e.target.value)}
+                        aria-label="Active company" className="min-h-0 bg-transparent font-semibold text-text cursor-pointer max-w-[180px] truncate"
+                        title="Switch Active Tenant to Inspect Data"
+                      >
+                        {allCompaniesQuery.data.data.map((c) => (
+                          <option key={c.id} value={c.id} className="bg-surface text-text">
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="font-semibold text-text truncate max-w-[180px]">
+                        {companyCurrencyQuery.data?.name || 'Active Company'}
+                      </span>
+                    )
+                  ) : (
+                    <span className="font-semibold text-text truncate max-w-[180px]">
+                      {companyCurrencyQuery.data?.name || 'Active Company'}
+                    </span>
+                  )}
+                </div>
+
+                {!stacked && <div className="h-3.5 w-px bg-border" />}
+
+                {/* 2. Sub-Brand Context */}
+                {availableBrands.length > 0 && (
+                  <>
+                    <div className="flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400">
+                      <Tag size={14} className="shrink-0" />
+                      <select
+                        value={activeBrandId}
+                        onChange={(e) => setActiveBrandId(e.target.value)}
+                        aria-label="Sub-brand" className="min-h-0 bg-transparent font-semibold cursor-pointer max-w-[180px] truncate"
+                        title="Filter by Sub-Brand Code"
+                      >
+                        <option value="ALL" className="bg-surface text-text">All Sub-Brands</option>
+                        {availableBrands.map((b) => (
+                          <option key={b.id} value={b.code} className="bg-surface text-text">
+                            {b.name}{b.code !== b.name ? ` [${b.code}]` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {!stacked && <div className="h-3.5 w-px bg-border" />}
+                  </>
+                )}
+
+                {/* 3. Operating Currency Context */}
+                <div className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Coins size={14} className="shrink-0" />
+                  <select
+                    value={currencyCode}
+                    onChange={(e) => setCurrencyCode(e.target.value)}
+                    aria-label="Currency" className="min-h-0 bg-transparent font-semibold cursor-pointer"
+                    title="SaaS Operating Currency"
+                  >
+                    {Object.values(SUPPORTED_CURRENCIES).map((c) => (
+                      <option key={c.code} value={c.code} className="bg-surface text-text">
+                        {c.symbol} {c.code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+  );
+
   const handleLogout = async () => {
     if (session?.refreshToken) {
       try {
@@ -253,7 +368,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex h-screen bg-surface-muted text-text font-sans antialiased">
+    <div className="flex h-dvh bg-surface-muted text-text font-sans antialiased">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -263,7 +378,7 @@ export function AppShell() {
 
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/50 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 animate-fade-in bg-surface-overlay backdrop-blur-xs md:hidden"
           onClick={() => setIsSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -271,31 +386,28 @@ export function AppShell() {
 
       {/* Persistent Enterprise Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 shrink-0 overflow-y-auto border-r border-border bg-surface p-4 transition-transform duration-200 md:static md:translate-x-0 ${
+        id="app-navigation"
+        aria-label="Main navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(20rem,86vw)] shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-surface p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-overlay transition-transform duration-300 ease-[var(--ease-out-soft)] md:static md:w-64 md:translate-x-0 md:shadow-none ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
         <div className="mb-6 flex items-center justify-between px-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-purple-600 text-white font-bold text-base shadow-xs">
-              F
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-text">FusionOS</span>
-              <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary uppercase">
-                Enterprise
-              </span>
-            </div>
+            <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg" />
+            <span className="text-base font-bold tracking-tight text-text">FusionOS</span>
           </div>
           <button
             aria-label="Close navigation"
             onClick={() => setIsSidebarOpen(false)}
-            className="rounded-md p-1 text-text-muted hover:bg-surface-muted md:hidden"
+            className="-mr-1 flex h-11 w-11 items-center justify-center rounded-control text-text-muted hover:bg-surface-muted md:hidden"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
+
+        <div className="mb-4 2xl:hidden">{renderContext(true)}</div>
 
         {/* Navigation Sections */}
         <nav className="flex flex-col gap-1 text-sm">
@@ -304,28 +416,16 @@ export function AppShell() {
             <NavLink
               to="/dashboard"
               onClick={() => setIsSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                  isActive
-                    ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                    : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                }`
-              }
+              className={navLinkClass}
             >
               <LayoutDashboard size={16} />
-              <span>Executive Dashboard</span>
+              <span>Home</span>
             </NavLink>
 
             <NavLink
               to="/core/approvals"
               onClick={() => setIsSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                  isActive
-                    ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                    : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                }`
-              }
+              className={navLinkClass}
             >
               <CheckSquare size={16} />
               <span>Pending Approvals</span>
@@ -334,13 +434,7 @@ export function AppShell() {
             <NavLink
               to="/core/notifications"
               onClick={() => setIsSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                  isActive
-                    ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                    : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                }`
-              }
+              className={navLinkClass}
             >
               <Bell size={16} />
               <span>Notifications</span>
@@ -355,13 +449,7 @@ export function AppShell() {
               <NavLink
                 to="/core/company-profile"
                 onClick={() => setIsSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                    isActive
-                      ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                      : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                  }`
-                }
+                className={navLinkClass}
               >
                 <Building2 size={16} />
                 <span>Company Profile</span>
@@ -383,13 +471,7 @@ export function AppShell() {
                 <NavLink
                   to="/admin/platform"
                   onClick={() => setIsSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                        : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                    }`
-                  }
+                  className={navLinkClass}
                 >
                   <ShieldCheck size={16} className="text-rose-500" />
                   <span>Super Admin Developer</span>
@@ -398,13 +480,7 @@ export function AppShell() {
                 <NavLink
                   to="/onboarding"
                   onClick={() => setIsSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                        : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                    }`
-                  }
+                  className={navLinkClass}
                 >
                   <UserCheck size={16} className="text-amber-500" />
                   <span>Onboarding Executive</span>
@@ -430,7 +506,7 @@ export function AppShell() {
                       type="button"
                       aria-expanded={groupOpen}
                       onClick={() => toggleKey('g:' + group.title)}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted hover:bg-surface-muted hover:text-text"
+                      className="flex min-h-9 w-full items-center justify-between rounded-control px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted hover:bg-surface-muted hover:text-text pointer-coarse:min-h-11"
                     >
                       <span>{group.title}</span>
                       <ChevronDown size={14} className={`transition-transform ${groupOpen ? '' : '-rotate-90'}`} />
@@ -451,13 +527,7 @@ export function AppShell() {
                                 key={module.name}
                                 to={`/${module.name}`}
                                 onClick={() => setIsSidebarOpen(false)}
-                                className={({ isActive }) =>
-                                  `flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
-                                    isActive
-                                      ? 'bg-primary text-primary-foreground font-medium shadow-xs'
-                                      : 'text-text-muted hover:bg-surface-muted hover:text-text'
-                                  }`
-                                }
+                                className={navLinkClass}
                               >
                                 <span className="shrink-0">{moduleIcons[module.name] || <Layers size={16} />}</span>
                                 <span className="truncate">{module.label}</span>
@@ -470,7 +540,7 @@ export function AppShell() {
                                 type="button"
                                 aria-expanded={modOpen}
                                 onClick={() => toggleKey('m:' + module.name)}
-                                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
+                                className={`flex min-h-10 w-full items-center gap-2.5 rounded-control px-2.5 py-2 transition-colors pointer-coarse:min-h-11 ${
                                   isCurrent ? 'bg-primary/10 font-medium text-primary' : 'text-text-muted hover:bg-surface-muted hover:text-text'
                                 }`}
                               >
@@ -485,7 +555,7 @@ export function AppShell() {
                                       key={sub.to}
                                       to={sub.to}
                                       onClick={() => setIsSidebarOpen(false)}
-                                      className={`block truncate rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                                      className={`flex min-h-9 items-center truncate rounded-md px-2.5 py-1.5 text-[13px] transition-colors pointer-coarse:min-h-11 ${
                                         isSubActive(sub, location.pathname, location.search)
                                           ? 'bg-primary text-primary-foreground font-medium'
                                           : 'text-text-muted hover:bg-surface-muted hover:text-text'
@@ -507,120 +577,68 @@ export function AppShell() {
             </div>
           </div>
         </nav>
+
+        <div className="mt-auto border-t border-border pt-3 sm:hidden">
+          {session && (
+            <div className="mb-2 flex items-center gap-3 px-2">
+              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-xs font-bold text-white">{initials}</span>
+              <div className="min-w-0 text-xs">
+                <p className="truncate font-semibold text-text">{session.email}</p>
+                <p className="text-text-muted">{session.roleName ?? 'Member'}</p>
+              </div>
+            </div>
+          )}
+          <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 text-sm text-danger hover:bg-danger/10">
+            <LogOut size={16} /> Sign out
+          </button>
+        </div>
       </aside>
 
       {/* Main Workspace Frame */}
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top Header Bar */}
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2.5 sm:px-6 shadow-2xs">
-          <div className="flex items-center gap-3">
+        <header className="flex items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-3 sm:px-6 sm:py-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               aria-label="Open navigation"
+              aria-controls="app-navigation"
+              aria-expanded={isSidebarOpen}
               onClick={() => setIsSidebarOpen(true)}
-              className="rounded-lg border border-border p-2 text-text-muted hover:bg-surface-muted md:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-text-secondary hover:bg-surface-muted md:hidden"
             >
-              <Menu size={18} />
+              <Menu size={20} />
             </button>
 
             {/* Quick Cmd+K Palette Trigger */}
             <button
               onClick={() => setIsPaletteOpen(true)}
-              className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-3 py-2 text-sm text-text-muted transition-colors hover:border-primary/40 hover:bg-surface sm:w-72 lg:w-96"
+              aria-label="Search screens and menus"
+              className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-border bg-surface-muted/60 px-3 text-sm text-text-muted transition-colors hover:border-primary/40 hover:bg-surface sm:h-10 sm:max-w-72 2xl:max-w-96"
             >
               <Search size={16} className="shrink-0" />
-              <span className="hidden flex-1 truncate text-left sm:inline">Search screens and menus…</span>
-              <kbd className="ml-auto hidden rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text sm:inline">
+              <span className="flex-1 truncate text-left">Search…</span>
+              <kbd className="ml-auto hidden rounded border lg:inline border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text">
                 {typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
-            <TcodeBar />
-          </div>
-
-          {/* Center: Unified Central Enterprise Context Control Bar */}
-          <div className="hidden md:flex items-center gap-2.5 rounded-xl border border-border/80 bg-surface-muted/60 px-3 py-1 text-xs shadow-2xs">
-            {/* 1. Company Tenant Context */}
-            <div className="flex items-center gap-1.5 font-medium text-text">
-              <Building2 size={15} className="text-primary shrink-0" />
-              {isPlatformAdmin ? (
-                allCompaniesQuery.data?.data && allCompaniesQuery.data.data.length > 0 ? (
-                  <select
-                    value={companyId}
-                    onChange={(e) => setCompanyId(e.target.value)}
-                    className="bg-transparent font-semibold text-text focus:outline-none cursor-pointer max-w-[140px] truncate"
-                    title="Switch Active Tenant to Inspect Data"
-                  >
-                    {allCompaniesQuery.data.data.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-surface text-text">
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="font-semibold text-text truncate max-w-[140px]">
-                    {companyCurrencyQuery.data?.name || 'Active Company'}
-                  </span>
-                )
-              ) : (
-                <span className="font-semibold text-text truncate max-w-[140px]">
-                  {companyCurrencyQuery.data?.name || 'Active Company'}
-                </span>
-              )}
-            </div>
-
-            <div className="h-3.5 w-px bg-border/80" />
-
-            {/* 2. Sub-Brand Context */}
-            {availableBrands.length > 0 && (
-              <>
-                <div className="flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400">
-                  <Tag size={14} className="shrink-0" />
-                  <select
-                    value={activeBrandId}
-                    onChange={(e) => setActiveBrandId(e.target.value)}
-                    className="bg-transparent font-semibold focus:outline-none cursor-pointer max-w-[130px] truncate"
-                    title="Filter by Sub-Brand Code"
-                  >
-                    <option value="ALL" className="bg-surface text-text">All Sub-Brands</option>
-                    {availableBrands.map((b) => (
-                      <option key={b.id} value={b.code} className="bg-surface text-text">
-                        {b.name}{b.code !== b.name ? ` [${b.code}]` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="h-3.5 w-px bg-border/80" />
-              </>
-            )}
-
-            {/* 3. Operating Currency Context */}
-            <div className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-              <Coins size={14} className="shrink-0" />
-              <select
-                value={currencyCode}
-                onChange={(e) => setCurrencyCode(e.target.value)}
-                className="bg-transparent font-semibold focus:outline-none cursor-pointer"
-                title="SaaS Operating Currency"
-              >
-                {Object.values(SUPPORTED_CURRENCIES).map((c) => (
-                  <option key={c.code} value={c.code} className="bg-surface text-text">
-                    {c.symbol} {c.code}
-                  </option>
-                ))}
-              </select>
+            <div className="hidden lg:block">
+              <TcodeBar />
             </div>
           </div>
+
+          {/* Company / brand / currency: in the header on wide screens, in the sidebar otherwise. */}
+          <div className="hidden 2xl:flex">{renderContext(false)}</div>
 
           {/* Right Controls Cluster */}
-          <div className="flex items-center gap-3">
-            <div className="h-4 w-px bg-border hidden sm:block" />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
 
             {/* AI Fusion Copilot Trigger */}
             <button
               onClick={() => navigate('/ai')}
-              className="flex items-center gap-1.5 rounded-lg bg-purple-500/10 px-2.5 py-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:bg-purple-500/20 transition-colors"
+              aria-label="Fusion AI"
+              className="hidden h-10 items-center gap-1.5 rounded-control bg-purple/10 px-3 text-xs font-semibold text-purple transition-colors hover:bg-purple/20 sm:flex"
             >
-              <Sparkles size={14} />
+              <Sparkles size={15} />
               <span className="hidden sm:inline">Fusion AI</span>
             </button>
 
@@ -628,34 +646,77 @@ export function AppShell() {
             <button
               aria-label="Toggle dark mode"
               onClick={toggleTheme}
-              className="rounded-lg border border-border p-2 text-text-muted hover:bg-surface-muted hover:text-text transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-surface-muted hover:text-text sm:h-10 sm:w-10"
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
 
             {/* User Session & Logout */}
-            <div className="flex items-center gap-2 border-l border-border pl-3">
+            <div className="flex items-center gap-2 sm:border-l sm:border-border sm:pl-3">
               {session && (
-                <div className="hidden flex-col text-right text-xs lg:flex">
-                  <span className="font-semibold text-text truncate max-w-[120px]">{session.email}</span>
+                <span aria-hidden="true" className="hidden h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-xs font-bold text-white lg:flex">
+                  {initials}
+                </span>
+              )}
+              {session && (
+                <div className="hidden flex-col text-right text-xs xl:flex">
+                  <span className="font-semibold text-text truncate max-w-[160px]">{session.email}</span>
                   <span className="text-[10px] text-text-muted uppercase tracking-wider">{session.roleName ?? 'Member'}</span>
                 </div>
               )}
               <button
                 aria-label="Sign out"
                 onClick={handleLogout}
-                className="flex items-center gap-1.5 rounded-lg border border-border p-2 text-text-muted hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30 transition-colors"
+                className="hidden h-10 w-10 items-center justify-center rounded-control text-text-secondary transition-colors hover:bg-danger/10 hover:text-danger sm:flex"
               >
-                <LogOut size={16} />
+                <LogOut size={18} />
               </button>
             </div>
           </div>
         </header>
 
         {/* Viewport Render Area */}
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-4 sm:p-6 focus:outline-none">
-          <Outlet />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] focus:outline-none sm:p-6 md:pb-6"
+        >
+          <div key={location.pathname} className="mx-auto max-w-[1600px] animate-rise-in">
+            <Outlet />
+          </div>
         </main>
+
+        {/* Phone bottom tab bar */}
+        <nav
+          aria-label="Quick navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-safe backdrop-blur-md md:hidden"
+        >
+          <ul className="mx-auto flex max-w-md items-stretch justify-around">
+            <li className="flex-1">
+              <NavLink to="/dashboard" className={({ isActive }) => tabClass(isActive)}>
+                <LayoutDashboard size={20} />
+                <span>Home</span>
+              </NavLink>
+            </li>
+            {tabModules.map((t) => (
+              <li key={t.name} className="flex-1">
+                <NavLink to={`/${t.name}`} className={() => tabClass(location.pathname.split('/')[1] === t.name)}>
+                  {t.icon}
+                  <span>{t.label}</span>
+                </NavLink>
+              </li>
+            ))}
+            <li className="flex-1">
+              <button type="button" onClick={() => setIsSidebarOpen(true)} aria-controls="app-navigation" aria-expanded={isSidebarOpen} className={tabClass(false)}>
+                <span className="relative">
+                  <Menu size={20} />
+                  {unreadCount > 0 && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-surface" />}
+                </span>
+                <span>Menu</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
 
       <CommandPalette open={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} modules={visibleModules} />

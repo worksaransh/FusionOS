@@ -45,10 +45,9 @@ export function CrudListPage<T>({
     <div>
       <PageHeader title={title} description={description} />
 
-      <Card className="mb-6">{form}</Card>
+      <Card className="mb-6 animate-rise-in">{form}</Card>
 
-      <Card>
-        <DataTable
+      <DataTable
           columns={columns}
           rows={rows}
           isLoading={isLoading}
@@ -59,7 +58,6 @@ export function CrudListPage<T>({
           {...(enablePagination !== undefined ? { enablePagination } : {})}
           {...(enableSearch !== undefined ? { enableSearch } : {})}
         />
-      </Card>
     </div>
   );
 }

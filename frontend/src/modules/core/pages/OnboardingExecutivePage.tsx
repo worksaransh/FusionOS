@@ -7,15 +7,8 @@ import { PageHeader } from '../../../shared/ui/PageHeader';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { useNavigate } from 'react-router-dom';
 import {
-  Building2,
   CheckCircle2,
-  Users,
-  ShieldCheck,
-  CreditCard,
-  Layers,
   ArrowRight,
-  UserPlus,
-  Sparkles,
 } from 'lucide-react';
 
 interface CompanyDto {
@@ -53,12 +46,6 @@ export function OnboardingExecutivePage() {
   const [ownerName, setOwnerName] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
 
-  // Team Accounts to Provision
-  const [provisionTeams, setProvisionTeams] = useState<string[]>([
-    'Sales Team',
-    'Warehouse & Inventory Team',
-    'Accounts & Finance Team',
-  ]);
 
   const [createdCompany, setCreatedCompany] = useState<CompanyDto | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

@@ -7,16 +7,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { readSheet } from 'read-excel-file/browser';
 import {
   UploadCloud,
-  FileSpreadsheet,
   CheckCircle2,
-  AlertTriangle,
   Download,
   Database,
-  ArrowRight,
   Sparkles,
-  Layers,
-  FileText,
-  Building2,
   RefreshCw,
 } from 'lucide-react';
 

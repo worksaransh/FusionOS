@@ -17,7 +17,7 @@ interface BrandState {
 
 export const useBrandStore = create<BrandState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       activeBrandId: 'ALL',
       setActiveBrandId: (brandId) => set({ activeBrandId: brandId }),
       getBrandInfo: (companyId) => {

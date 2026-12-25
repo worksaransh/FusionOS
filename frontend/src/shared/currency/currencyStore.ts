@@ -85,3 +85,20 @@ export function formatCurrencyAmount(amount: number, overrideCode?: string): str
     return `${info.symbol}${amount.toLocaleString()}`;
   }
 }
+
+/** Short form for KPI tiles: ₹1.6L, ₹2.4Cr (en-IN) or $1.2M. The full amount belongs in a title/tooltip. */
+export function formatCurrencyCompact(amount: number, overrideCode?: string): string {
+  const code = overrideCode || useCurrency.getState().currencyCode;
+  const info = SUPPORTED_CURRENCIES[code.toUpperCase()] || { code, symbol: code, name: code, locale: 'en-IN' };
+  if (Math.abs(amount) < 100000) return formatCurrencyAmount(amount, code).replace(/\.00$/, '');
+  try {
+    return new Intl.NumberFormat(info.locale, {
+      style: 'currency',
+      currency: info.code,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(amount);
+  } catch {
+    return formatCurrencyAmount(amount, code);
+  }
+}

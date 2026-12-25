@@ -1,23 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Card } from '../../../shared/ui/Card';
 import { PageHeader } from '../../../shared/ui/PageHeader';
-import { Button } from '../../../shared/ui/Button';
+
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import {
   ShoppingBag,
   ShoppingCart,
   Warehouse,
-  Truck,
   DollarSign,
   Users,
   Factory,
   CheckCircle2,
   ToggleLeft,
   ToggleRight,
-  ShieldCheck,
-  Sparkles,
   Layers,
-  Settings,
 } from 'lucide-react';
 
 interface ModuleApp {
@@ -25,7 +21,7 @@ interface ModuleApp {
   name: string;
   category: string;
   description: string;
-  icon: JSX.Element;
+  icon: React.ReactElement;
   recommendedRole: string;
 }
 

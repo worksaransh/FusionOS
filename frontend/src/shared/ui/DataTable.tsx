@@ -1,5 +1,7 @@
 import React, { useState, useMemo, type ReactNode } from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Search, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { EmptyState } from './EmptyState';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { TableSkeleton } from './Skeleton';
 import { Button } from './Button';
 import { ExportMenu } from '../export/ExportMenu';
@@ -52,6 +54,8 @@ export function DataTable<T>({
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(new Set());
   const [showColMenu, setShowColMenu] = useState(false);
+  // Phones get a card list instead of a sideways-scrolling table.
+  const isPhone = useMediaQuery('(max-width: 639px)');
 
   // Filtered rows
   const filteredRows = useMemo(() => {
@@ -155,16 +159,17 @@ export function DataTable<T>({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {enableSearch && (
           <div className="relative flex-1 min-w-[200px] max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               type="text"
-              placeholder="Search table..."
+              aria-label="Search table"
+              placeholder="Search table…"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-lg border border-border bg-surface pl-9 pr-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-sm focus:border-primary"
             />
           </div>
         )}
@@ -175,17 +180,18 @@ export function DataTable<T>({
             <Button
               type="button"
               variant="secondary"
-              className="text-xs flex items-center gap-1.5"
+              size="sm"
+              aria-expanded={showColMenu}
               onClick={() => setShowColMenu(!showColMenu)}
             >
               <Eye size={14} /> Columns
             </Button>
             {showColMenu && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-border bg-surface p-2 shadow-xl">
+              <div className="absolute right-0 top-full z-20 mt-1 w-56 animate-fade-in rounded-card border border-border bg-surface-elevated p-2 shadow-overlay">
                 <p className="px-2 py-1 text-xs font-semibold uppercase text-text-muted">Toggle Columns</p>
                 <div className="mt-1 space-y-1">
                   {columns.map((col) => (
-                    <label key={col.header} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-surface-muted rounded cursor-pointer">
+                    <label key={col.header} className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs hover:bg-surface-muted">
                       <input
                         type="checkbox"
                         checked={!hiddenCols.has(col.header)}
@@ -206,7 +212,7 @@ export function DataTable<T>({
 
       {/* Bulk Action Bar */}
       {selectedKeys.size > 0 && (
-        <div className="flex items-center justify-between rounded-lg bg-primary/10 px-4 py-2 text-sm text-primary">
+        <div className="flex animate-fade-in flex-wrap items-center justify-between gap-2 rounded-control bg-primary/10 px-4 py-2 text-sm text-primary">
           <span>{selectedKeys.size} item(s) selected</span>
           {bulkActions && <div>{bulkActions(selectedRowsList)}</div>}
         </div>
@@ -216,62 +222,117 @@ export function DataTable<T>({
       {isLoading && <TableSkeleton rows={pageSize} cols={columns.length} />}
 
       {isError && (
-        <div className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-center text-sm text-danger" role="alert">
-          {errorMessage}
+        <div className="flex items-center justify-center gap-2 rounded-card border border-danger/30 bg-danger/10 p-4 text-center text-sm text-danger" role="alert">
+          <AlertCircle size={16} aria-hidden="true" /> {errorMessage}
         </div>
       )}
 
-      {!isLoading && !isError && (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
-          <table className="w-full min-w-[32rem] text-left text-sm">
+      {!isLoading && !isError && isPhone && paginatedRows.length === 0 && (
+        <div className="rounded-card border border-border bg-surface">
+          <EmptyState compact title={searchTerm ? 'No matching rows' : emptyMessage} description={searchTerm ? `Nothing matches "${searchTerm}". Try a different search.` : undefined} />
+        </div>
+      )}
+
+      {/* Phones: each row becomes a card (first column is the title, the rest are label/value pairs). */}
+      {!isLoading && !isError && isPhone && paginatedRows.length > 0 && (
+        <ul className="space-y-2.5" aria-label="Results">
+          {paginatedRows.map((row) => {
+            const key = rowKey(row);
+            const [first, ...rest] = visibleColumns;
+            const actionCols = rest.filter((c) => c.header.trim() === '' || /^actions?$/i.test(c.header.trim()));
+            const dataCols = rest.filter((c) => !actionCols.includes(c));
+            return (
+              <li key={key} className={`animate-fade-in rounded-card border border-border bg-surface p-3.5 shadow-card ${selectedKeys.has(key) ? 'ring-2 ring-primary/40' : ''}`}>
+                <div className="flex items-start gap-3">
+                  {bulkActions && (
+                    <input type="checkbox" aria-label="Select row" checked={selectedKeys.has(key)} onChange={() => handleSelectRow(key)} className="mt-0.5 rounded border-border" />
+                  )}
+                  <div className="min-w-0 flex-1 break-words text-sm font-semibold text-text">{first ? first.render(row) : null}</div>
+                </div>
+                {dataCols.length > 0 && (
+                  <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    {dataCols.map((col) => (
+                      <div key={col.header} className="min-w-0">
+                        <dt className="text-[11px] font-medium uppercase tracking-wide text-text-muted">{col.header}</dt>
+                        <dd className="mt-0.5 break-words text-text">{col.render(row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {actionCols.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-border-subtle pt-3">
+                    {actionCols.map((col) => (
+                      <div key={col.header || 'actions'}>{col.render(row)}</div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {!isLoading && !isError && !isPhone && (
+        <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/50 text-xs font-medium uppercase tracking-wider text-text-muted">
+              <tr className="border-b border-border bg-surface-muted/60 text-xs font-medium uppercase tracking-wider text-text-muted">
                 {bulkActions && (
                   <th scope="col" className="p-3 w-10 text-center">
                     <input
                       type="checkbox"
+                      aria-label="Select all rows on this page"
                       onChange={handleSelectAll}
                       checked={paginatedRows.length > 0 && paginatedRows.every((r) => selectedKeys.has(rowKey(r)))}
                       className="rounded border-border"
                     />
                   </th>
                 )}
-                {visibleColumns.map((col) => (
-                  <th
-                    key={col.header}
-                    scope="col"
-                    className="px-4 py-3 whitespace-nowrap cursor-pointer select-none hover:text-text"
-                    onClick={() => col.sortable !== false && col.accessorKey && handleSort(col.header)}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>{col.header}</span>
-                      {col.sortable !== false && col.accessorKey && (
-                        <span className="text-text-muted">
-                          {sortCol === col.header ? (
-                            sortDir === 'asc' ? <ArrowUp size={14} /> : <ArrowDown size={14} />
+                {visibleColumns.map((col) => {
+                  const sortable = col.sortable !== false && Boolean(col.accessorKey);
+                  const active = sortCol === col.header;
+                  return (
+                    <th
+                      key={col.header}
+                      scope="col"
+                      aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : sortable ? 'none' : undefined}
+                      className="whitespace-nowrap px-4 py-3"
+                    >
+                      {sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSort(col.header)}
+                          className="-mx-1 inline-flex items-center gap-1.5 rounded px-1 uppercase tracking-wider hover:text-text"
+                        >
+                          <span>{col.header}</span>
+                          {active ? (
+                            sortDir === 'asc' ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />
                           ) : (
-                            <ArrowUpDown size={12} className="opacity-40" />
+                            <ArrowUpDown size={12} className="opacity-40" aria-hidden="true" />
                           )}
-                        </span>
+                        </button>
+                      ) : (
+                        <span>{col.header}</span>
                       )}
-                    </div>
-                  </th>
-                ))}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border-subtle">
               {paginatedRows.map((row) => {
                 const key = rowKey(row);
                 const isSelected = selectedKeys.has(key);
                 return (
                   <tr
                     key={key}
-                    className={`transition-colors hover:bg-surface-muted/60 ${isSelected ? 'bg-primary/5' : ''}`}
+                    className={`transition-colors hover:bg-surface-muted/70 ${isSelected ? 'bg-primary/5' : ''}`}
                   >
                     {bulkActions && (
                       <td className="p-3 text-center">
                         <input
                           type="checkbox"
+                          aria-label="Select row"
                           checked={isSelected}
                           onChange={() => handleSelectRow(key)}
                           className="rounded border-border"
@@ -289,8 +350,8 @@ export function DataTable<T>({
 
               {paginatedRows.length === 0 && (
                 <tr>
-                  <td colSpan={visibleColumns.length + (bulkActions ? 1 : 0)} className="py-8 text-center text-text-muted">
-                    {emptyMessage}
+                  <td colSpan={visibleColumns.length + (bulkActions ? 1 : 0)}>
+                    <EmptyState compact title={searchTerm ? 'No matching rows' : emptyMessage} description={searchTerm ? `Nothing matches "${searchTerm}". Try a different search.` : undefined} />
                   </td>
                 </tr>
               )}
@@ -330,9 +391,10 @@ export function DataTable<T>({
               <Button
                 type="button"
                 variant="secondary"
+                size="icon"
+                aria-label="Previous page"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => p - 1)}
-                className="px-2 py-1"
               >
                 <ChevronLeft size={14} />
               </Button>
@@ -342,9 +404,10 @@ export function DataTable<T>({
               <Button
                 type="button"
                 variant="secondary"
+                size="icon"
+                aria-label="Next page"
                 disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => p - 1)}
-                className="px-2 py-1"
+                onClick={() => setCurrentPage((p) => p + 1)}
               >
                 <ChevronRight size={14} />
               </Button>

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { apiClient, ApiError } from '../../../shared/api/client';
+import { apiClient } from '../../../shared/api/client';
 import { useAuthStore, lastSignedInUserId, type AuthSession } from '../../../shared/auth/authStore';
 import { queryClient } from '../../../shared/api/queryClient';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
@@ -58,19 +58,19 @@ export function LoginPage() {
   });
 
   return (
-    <div className="flex min-h-screen flex-col justify-center items-center bg-surface-muted p-4">
-      <div className="w-full max-w-md space-y-4">
-        {/* Client Portal Header Badge */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            <Building2 className="h-4 w-4 shrink-0" />
-            <span>Enterprise Client Tenant Portal</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-text">Sign In to Your Enterprise Workspace</h1>
-          <p className="text-xs text-text-muted">Enter your company staff credentials to access your modules & team workspace.</p>
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-surface-muted px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-accent/20 blur-3xl" />
+      <div className="relative w-full max-w-md animate-rise-in space-y-6">
+        <div className="space-y-3 text-center">
+          <img src="/favicon.svg" alt="" className="mx-auto h-14 w-14 rounded-2xl shadow-raised" />
+          <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Sign in to FusionOS</h1>
+          <p className="flex items-center justify-center gap-1.5 text-sm text-text-muted">
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Use the work email your company gave you.
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-md space-y-6">
+        <div className="space-y-6 rounded-sheet border border-border bg-surface/90 p-6 shadow-raised backdrop-blur sm:p-8">
           {registered && (
             <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-center text-xs font-medium text-emerald-600 dark:text-emerald-400">
               Company registered successfully — sign in with your owner account below.
@@ -78,14 +78,19 @@ export function LoginPage() {
           )}
 
           <form noValidate onSubmit={handleSubmit((values) => login.mutate(values))} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1 text-xs font-medium text-text">
-              Work Email ID *
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+              Work email
               <input
                 type="email"
+                inputMode="email"
                 autoComplete="username"
-                placeholder="e.g. owner@clientdomain.com"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoFocus
+                placeholder="you@company.com"
                 aria-invalid={Boolean(errors.email)}
-                className="rounded-xl border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-11 rounded-control border border-border bg-surface px-3 text-base focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm"
                 {...register('email')}
               />
               {errors.email && (
@@ -95,14 +100,14 @@ export function LoginPage() {
               )}
             </label>
 
-            <label className="flex flex-col gap-1 text-xs font-medium text-text">
-              Password *
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+              Password
               <input
                 type="password"
                 autoComplete="current-password"
                 placeholder="••••••••••••"
                 aria-invalid={Boolean(errors.password)}
-                className="rounded-xl border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-11 rounded-control border border-border bg-surface px-3 text-base focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm"
                 {...register('password')}
               />
               {errors.password && (
@@ -113,30 +118,30 @@ export function LoginPage() {
             </label>
 
             {serverError && (
-              <p role="alert" className="rounded-lg bg-rose-500/10 p-2.5 text-xs text-rose-600 font-medium">
+              <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm font-medium text-danger">
                 {serverError}
               </p>
             )}
 
-            <Button type="submit" disabled={isSubmitting || login.isPending} className="w-full py-2.5 rounded-xl font-semibold">
-              {isSubmitting || login.isPending ? 'Signing in…' : 'Sign in to Workspace'}
-              <ArrowRight className="h-4 w-4 ml-1.5" />
+            <Button type="submit" size="lg" loading={isSubmitting || login.isPending} className="w-full font-semibold">
+              {isSubmitting || login.isPending ? 'Signing in…' : 'Sign in'}
+              {!(isSubmitting || login.isPending) && <ArrowRight className="h-4 w-4" />}
             </Button>
           </form>
 
           <div className="pt-4 border-t border-border flex items-center justify-between text-xs text-text-muted">
-            <span>New Company?</span>
+            <span>New to FusionOS?</span>
             <Link to="/register" className="font-semibold text-primary hover:underline">
-              Create Enterprise Company Account →
+              Register your company →
             </Link>
           </div>
 
-          <div className="pt-3 text-center border-t border-border">
-            <Link to="/admin/login" className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center justify-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              SaaS Owner / Platform Developer? Login to Admin Portal →
-            </Link>
-          </div>
+        </div>
+        <div className="text-center">
+          <Link to="/admin/login" className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text hover:underline">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Platform admin sign-in
+          </Link>
         </div>
       </div>
     </div>

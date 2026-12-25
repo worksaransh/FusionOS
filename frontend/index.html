@@ -9,14 +9,18 @@
     <!-- PWA: installable on desktop/Android, and iOS's Add to Home Screen substitute
          for a native app (no App Store, no Apple Developer account needed). -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#7e14ff" />
+    <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="FusionOS: inventory, sales, purchasing, production, finance and GST in one app." />
+    <meta name="mobile-web-app-capable" content="yes" />
 
     <!-- iOS ignores the web manifest for home-screen behavior — it needs these
          Apple-specific tags instead to run full-screen without Safari's chrome. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FusionOS" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="format-detection" content="telephone=no" />
   </head>
   <body>
     <div id="root"></div>

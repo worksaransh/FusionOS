@@ -21,12 +21,7 @@ import {
   Plus,
   Trash2,
   FileText,
-  MapPin,
-  Phone,
-  Mail,
   Landmark,
-  Layers,
-  ShoppingBag,
 } from 'lucide-react';
 
 const companySchema = z.object({

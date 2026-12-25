@@ -33,7 +33,6 @@ interface CompanySummaryDto {
 export function PlatformDeveloperDashboardPage() {
   const navigate = useNavigate();
   const setCompanyId = useActiveCompany((s) => s.setCompanyId);
-  const activeCompanyId = useActiveCompany((s) => s.companyId);
 
   const [activeTab, setActiveTab] = useState<'overview' | 'tenants' | 'system' | 'logs'>('overview');
 

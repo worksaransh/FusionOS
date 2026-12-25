@@ -3,24 +3,15 @@ import { Card } from '../../../shared/ui/Card';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { Button } from '../../../shared/ui/Button';
 import { useActiveCompany } from '../../../shared/company/useActiveCompany';
+import { apiClient } from '../../../shared/api/client';
 import {
   Users,
   UserPlus,
-  Shield,
   CheckCircle2,
   Trash2,
   Plus,
-  Layers,
-  ShoppingBag,
-  Warehouse,
-  DollarSign,
-  Factory,
-  Settings,
   CheckSquare,
   Square,
-  Edit2,
-  Lock,
-  Sparkles,
 } from 'lucide-react';
 
 interface PermissionOption {
@@ -94,7 +85,6 @@ export function TeamManagementPage() {
         ];
   });
 
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [newTeamName, setNewTeamName] = useState('');
   const [newDashboard, setNewDashboard] = useState('Sales Workspace');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([
@@ -140,14 +130,6 @@ export function TeamManagementPage() {
     };
     setTeams([...teams, team]);
     setNewTeamName('');
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
-  };
-
-  const handleUpdateTeamPermissions = (teamId: string, perms: string[]) => {
-    setTeams(
-      teams.map((t) => (t.id === teamId ? { ...t, grantedPermissions: perms } : t))
-    );
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3000);
   };

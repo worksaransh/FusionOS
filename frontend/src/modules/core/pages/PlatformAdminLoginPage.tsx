@@ -4,11 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { apiClient, ApiError } from '../../../shared/api/client';
+import { apiClient } from '../../../shared/api/client';
 import { Button } from '../../../shared/ui/Button';
 import { useAuthStore, type AuthSession } from '../../../shared/auth/authStore';
 import { isPlatformAdminSession } from '../../../shared/auth/platformAdmin';
-import { ShieldCheck, Sparkles, Server, CheckCircle2, Lock, ArrowRight, Building2 } from 'lucide-react';
+import { ShieldCheck, Sparkles, Server, Lock, ArrowRight, Building2 } from 'lucide-react';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email address'),
