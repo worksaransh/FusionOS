@@ -61,7 +61,7 @@ public sealed class AiModule : IModule
         // out-of-reach Python ML forecasting service with genuine statistics over
         // real dispatched-quantity events.
         services.AddScoped<IDemandHistoryRepository, DemandHistoryRepository>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<AiDbContext>>();
+        services.AddProcessedIntegrationEventStore<AiDbContext>();
         services.AddScoped<IIntegrationEventConsumer, DispatchLineDispatchedConsumer>();
 
         // Phase 8 — AI Copilot. CopilotRetrievalStep wraps AI Search's RunAiSearchQuery (see

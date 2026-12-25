@@ -98,7 +98,7 @@ public sealed class FinanceModule : IModule
         services.AddScoped<IRecurringJournalEntryTemplateRepository, RecurringJournalEntryTemplateRepository>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<FinanceDbContext>>();
+        services.AddProcessedIntegrationEventStore<FinanceDbContext>();
 
         services.AddModuleApplication(typeof(CreateAccountCommand).Assembly);
 

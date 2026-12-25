@@ -106,6 +106,8 @@ services:
       # (no TLS configured) - see docs/compliance/iso27001/GAP_ANALYSIS.md A.8.20.
       ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=fusionos;Username=fusionos;Password=fusionos;SSL Mode=Prefer"
       Kafka__BootstrapServers: "kafka:9092"
+      # This stack runs Kafka, so carry integration events through it (default is in-process).
+      EventBus__Transport: "Kafka"
       ASPNETCORE_ENVIRONMENT: "Development"
       Observability__OtlpEndpoint: "http://otel-collector:4317"
       Observability__LokiUrl: "http://loki:3100"

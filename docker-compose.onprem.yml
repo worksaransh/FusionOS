@@ -88,6 +88,8 @@ services:
       # retries fail silently, and the app runs fine anyway (see header
       # comment). Point this at a real broker if/when the kafka profile (or
       # an external Kafka) is in use.
+      # Integration events between modules are delivered in-process by default, so
+      # no broker is needed. With the kafka profile, also set EventBus__Transport: "Kafka".
       Kafka__BootstrapServers: "kafka:9092"
       # Deliberately NOT "Development" — see the migrations note above.
       ASPNETCORE_ENVIRONMENT: "Production"

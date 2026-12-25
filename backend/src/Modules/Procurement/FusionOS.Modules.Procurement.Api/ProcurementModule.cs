@@ -42,7 +42,7 @@ public sealed class ProcurementModule : IModule
         services.AddScoped<ISupplierRatingRepository, SupplierRatingRepository>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<ProcurementDbContext>>();
+        services.AddProcessedIntegrationEventStore<ProcurementDbContext>();
 
         services.AddModuleApplication(typeof(CreateSupplierCommand).Assembly);
 

@@ -51,7 +51,7 @@ public sealed class InventoryModule : IModule
         services.AddScoped<IProductVariantAttributeValueRepository, ProductVariantAttributeValueRepository>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<InventoryDbContext>>();
+        services.AddProcessedIntegrationEventStore<InventoryDbContext>();
 
         services.AddModuleApplication(typeof(CreateProductCommand).Assembly);
 

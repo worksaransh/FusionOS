@@ -51,7 +51,7 @@ public sealed class QualityModule : IModule
         services.AddScoped<ICalibrationRecordRepository, CalibrationRecordRepository>();
         services.AddScoped<IQualityCertificateRepository, QualityCertificateRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<QualityDbContext>>();
+        services.AddProcessedIntegrationEventStore<QualityDbContext>();
 
         services.AddModuleApplication(typeof(CreateInspectionCommand).Assembly);
 

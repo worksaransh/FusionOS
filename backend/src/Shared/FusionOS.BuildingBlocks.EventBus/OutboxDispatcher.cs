@@ -9,7 +9,7 @@ namespace FusionOS.BuildingBlocks.EventBus;
 
 /// <summary>
 /// Polls unprocessed outbox rows across every module's DbContext and relays them
-/// to Kafka — the "Outbox Relay" described in 03_SYSTEM_ARCHITECTURE.md §4.2.
+/// to the event bus (in-process consumers, or Kafka) — the "Outbox Relay" described in 03_SYSTEM_ARCHITECTURE.md §4.2.
 /// One instance is registered per module DbContext type at the Host composition root.
 /// Generic by design: because OutboxMessage carries EventType, CompanyId, and the
 /// raw JSON payload, this dispatcher needs no per-module mapping code to publish —
@@ -62,7 +62,7 @@ public sealed class OutboxDispatcher<TContext> : BackgroundService where TContex
         var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
 
         var pending = await context.OutboxMessages
-            .Where(m => m.ProcessedOn == null)
+            .Where(m => m.ProcessedOn == null && (m.Error == null || !m.Error.StartsWith(OutboxMessageRetry.DeadLetterPrefix)))
             .OrderBy(m => m.OccurredOn)
             .Take(50)
             .ToListAsync(stoppingToken);
@@ -76,7 +76,16 @@ public sealed class OutboxDispatcher<TContext> : BackgroundService where TContex
                 await eventBus.PublishRawAsync(message.EventType, message.CompanyId, message.Id, message.OccurredOn, message.Content, stoppingToken);
                 message.MarkProcessed();
             }
-            catch (Exception ex)
+            catch (IntegrationEventHandlingException ex)
+            {
+                // In-process delivery: a consumer failed. Count the attempt; after
+                // OutboxMessageRetry.MaxAttempts the row is parked (dead-letter) so it
+                // stops being retried, and newer events keep flowing.
+                message.MarkHandlingFailed(ex.Message);
+                if (message.IsDeadLettered)
+                    _logger.LogError(ex, "Outbox message {MessageId} ({EventType}) parked as dead-letter after repeated consumer failures", message.Id, message.EventType);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // At-least-once delivery per 03_SYSTEM_ARCHITECTURE.md §4.2 point 4 — leave
                 // ProcessedOn null so the next poll retries; record the error for visibility.

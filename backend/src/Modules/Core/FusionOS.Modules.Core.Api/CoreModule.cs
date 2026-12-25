@@ -123,7 +123,7 @@ public sealed class CoreModule : IModule
         // Procurement's PurchaseOrderSubmittedForApproval by creating a real
         // ApprovalRequest. Needs its own IProcessedIntegrationEventStore -
         // Core never registered one before, since it had no consumers of its own.
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<CoreDbContext>>();
+        services.AddProcessedIntegrationEventStore<CoreDbContext>();
         services.AddScoped<IIntegrationEventConsumer, PurchaseOrderSubmittedForApprovalConsumer>();
 
         services.AddControllers().AddApplicationPart(typeof(CoreModule).Assembly);

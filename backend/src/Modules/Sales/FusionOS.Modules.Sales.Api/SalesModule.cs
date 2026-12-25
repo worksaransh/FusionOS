@@ -83,7 +83,7 @@ public sealed class SalesModule : IModule
         // Kafka consumer side (03_SYSTEM_ARCHITECTURE.md §4.2): Sales reacts to CRM's
         // OpportunityWon by creating the won deal's Customer. Discovered generically by
         // KafkaConsumerHostedService at startup.
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<SalesDbContext>>();
+        services.AddProcessedIntegrationEventStore<SalesDbContext>();
         services.AddScoped<IIntegrationEventConsumer, OpportunityWonConsumer>();
 
         services.AddControllers().AddApplicationPart(typeof(SalesModule).Assembly);

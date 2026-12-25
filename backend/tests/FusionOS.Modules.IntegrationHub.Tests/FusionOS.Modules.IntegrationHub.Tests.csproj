@@ -17,6 +17,7 @@
     <ProjectReference Include="../../src/Modules/IntegrationHub/FusionOS.Modules.IntegrationHub.Domain/FusionOS.Modules.IntegrationHub.Domain.csproj" />
     <ProjectReference Include="../../src/Modules/IntegrationHub/FusionOS.Modules.IntegrationHub.Application/FusionOS.Modules.IntegrationHub.Application.csproj" />
     <ProjectReference Include="../../src/Modules/IntegrationHub/FusionOS.Modules.IntegrationHub.Infrastructure/FusionOS.Modules.IntegrationHub.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Shared/FusionOS.BuildingBlocks.EventBus/FusionOS.BuildingBlocks.EventBus.csproj" />
   </ItemGroup>
 
 </Project>

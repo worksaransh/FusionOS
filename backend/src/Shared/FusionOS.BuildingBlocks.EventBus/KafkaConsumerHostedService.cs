@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Confluent.Kafka;
+using FusionOS.BuildingBlocks.Infrastructure.Persistence;
 using FusionOS.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -186,13 +187,23 @@ public sealed class KafkaConsumerHostedService : BackgroundService
         var companyId = data.TryGetProperty("CompanyId", out var companyIdProp) ? companyIdProp.GetGuid() : Guid.Empty;
         var payloadJson = data.GetRawText();
 
-        using var scope = _scopeFactory.CreateScope();
-        var matchingConsumers = scope.ServiceProvider.GetServices<IIntegrationEventConsumer>()
-            .Where(c => c.EventType == eventType)
-            .ToList();
-
-        foreach (var consumer in matchingConsumers)
+        List<Type> consumerTypes;
+        using (var discovery = _scopeFactory.CreateScope())
         {
+            consumerTypes = discovery.ServiceProvider.GetServices<IIntegrationEventConsumer>()
+                .Where(c => c.EventType == eventType)
+                .Select(c => c.GetType())
+                .ToList();
+        }
+
+        // One scope per consumer, with its module set so its idempotency ledger
+        // (IProcessedIntegrationEventStore) is its own module's DbContext.
+        foreach (var consumerType in consumerTypes)
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var eventScope = scope.ServiceProvider.GetService<IntegrationEventScope>();
+            if (eventScope is not null) eventScope.Module = IntegrationEventScope.ModuleOf(consumerType);
+            var consumer = scope.ServiceProvider.GetServices<IIntegrationEventConsumer>().First(c => c.GetType() == consumerType);
             await consumer.HandleAsync(eventId, companyId, payloadJson, cancellationToken);
         }
     }

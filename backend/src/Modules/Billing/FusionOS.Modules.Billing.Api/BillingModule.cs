@@ -47,7 +47,7 @@ public sealed class BillingModule : IModule
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IUsageRecordRepository, UsageRecordRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IProcessedIntegrationEventStore, EfProcessedIntegrationEventStore<BillingDbContext>>();
+        services.AddProcessedIntegrationEventStore<BillingDbContext>();
 
         // Cross-module bootstrap hook — see BillingModule's own class doc comment and
         // IBillingBootstrapService's doc comment (FusionOS.BuildingBlocks.Application.Abstractions)

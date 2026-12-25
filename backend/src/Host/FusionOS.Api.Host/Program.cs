@@ -137,9 +137,20 @@ builder.Services.AddOpenTelemetry()
 // --- Cross-cutting building blocks -----------------------------------------------
 builder.Services.AddInfrastructureBuildingBlocks();
 builder.Services.AddHttpContextAccessor();
+// Integration events between modules: delivered in-process by default (single install:
+// local, Wi-Fi, on-prem — no broker needed); "EventBus:Transport": "Kafka" switches to
+// Kafka publish + consumer host for scaled-out deployments (docker-compose.yml sets it).
 builder.Services.Configure<KafkaOptions>(builder.Configuration.GetSection(KafkaOptions.SectionName));
-builder.Services.AddSingleton<FusionOS.SharedKernel.Events.IEventBus, KafkaEventBus>();
-builder.Services.AddHostedService<KafkaConsumerHostedService>();
+var eventBusOptions = builder.Configuration.GetSection(EventBusOptions.SectionName).Get<EventBusOptions>() ?? new EventBusOptions();
+if (eventBusOptions.UseKafka)
+{
+    builder.Services.AddSingleton<FusionOS.SharedKernel.Events.IEventBus, KafkaEventBus>();
+    builder.Services.AddHostedService<KafkaConsumerHostedService>();
+}
+else
+{
+    builder.Services.AddSingleton<FusionOS.SharedKernel.Events.IEventBus, InProcessEventBus>();
+}
 
 // --- AuthN/AuthZ (07_SECURITY.md) ------------------------------------------------
 var jwtKey = builder.Configuration["Jwt:SigningKey"];
