@@ -77,11 +77,12 @@ The "before" screenshots are in `screenshots/before/`, and the "after" screensho
    - Bottom tab bar (Home, plus up to three of Sales, Purchase, Stock and Finance that the role can open, plus Menu).
    - Compact header, safe-area padding, and 44px touch targets.
 
-## Not in this pass (follow-ups)
-- **Products layout.** Products still puts the create form above the list. A list-first layout with a create drawer needs a per-screen change across the CRUD pages.
-- **Ageing and scorecard tables.** They show raw IDs; showing customer and supplier names needs the backend to return them.
-- **Tcode box.** It should be folded into the command palette.
-- **Sidebar grouping.** The numbered sub-items should be replaced with Master, Movements and Reports groups.
+## Follow-ups, built (25 Dec 2026, second pass)
+- **Products is list-first.** Title, then "Scan barcode" and "New product" buttons, then search and brand filter, then the list. Create opens in a new shared `Sheet` (`shared/ui/Sheet.tsx`): a right-side panel on desktop and a bottom sheet on phones, with the submit button pinned in its footer. "New product" only shows for `inventory.product.create`. Edit uses the same Sheet. The barcode scanner is hidden by default; its open/closed state is remembered.
+- **Customer and supplier names on the dashboard.** The AR ageing, AP ageing and supplier scorecard tables now show names. This needed no backend change: `shared/api/useEntityNames.ts` makes one cached GET per distinct id against the existing `/sales/customers/{id}` and `/procurement/suppliers/{id}` endpoints. It runs only when the role has `sales.customer.read` or `procurement.supplier.read`, and otherwise falls back to a short id.
+- **Tcodes in Ctrl K.** The palette now also lists workflow screens and SAP tcodes (`MIGO`, `VA01`…). Both are limited to the modules and screens the role can open. The header TcodeBar is kept.
+- **Sidebar grouped by stage.** The numbers are gone. Sub-items sit under their workflow stage headings from `app/screens.ts` (Master data, Receive, Track…). Permission filtering is unchanged.
+- **Stacking fix.** `animate-rise-in` and `animate-toast-in` now use `backwards` fill instead of `both`, so no transform is left on the page wrapper to trap fixed-position overlays. The Sheet also renders through a portal.
 
 ## Verification (25 Dec 2026)
 - **Type check.** `npx tsc --noEmit -p .` passes, but the root `tsconfig.json` has `"files": []`, so it checks nothing. The real check is `npx tsc --noEmit -p tsconfig.app.json`. It reports no errors in the files changed here, but finds 42 errors in 10 other files (listed below).

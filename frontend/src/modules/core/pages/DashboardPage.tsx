@@ -12,6 +12,7 @@ import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import { formatCurrencyAmount, formatCurrencyCompact } from '../../../shared/currency/currencyStore';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import { InstallAppCard } from '../../../shared/pwa/InstallAppCard';
+import { useEntityNames } from '../../../shared/api/useEntityNames';
 import { useBrandStore } from '../../../shared/brand/brandStore';
 import { useAuthStore } from '../../../shared/auth/authStore';
 import { Tag } from 'lucide-react';
@@ -267,6 +268,15 @@ export function DashboardPage() {
         }),
     enabled: Boolean(companyId) && canPayables,
   });
+
+  // Customer and supplier names for the ageing and scorecard tables (only if the role may read them).
+  const customerName = useEntityNames('/sales/customers', arAgingQuery.data?.lines.map((l) => l.customerId) ?? [], companyId, can('sales.customer.read'));
+  const supplierName = useEntityNames(
+    '/procurement/suppliers',
+    [...(apAgingQuery.data?.lines.map((l) => l.supplierId) ?? []), ...(supplierScorecardQuery.data?.map((l) => l.supplierId) ?? [])],
+    companyId,
+    can('procurement.supplier.read'),
+  );
 
   if (!companyId) {
     return <p className="text-sm text-text-muted">Set an active company to see your home page.</p>;
@@ -573,7 +583,8 @@ export function DashboardPage() {
                 </Card>
                 <DataTable
                   columns={[
-                    { header: 'Invoice ID', accessorKey: 'invoiceId', render: (l: ArAgingLineDto) => <span className="font-mono text-xs">{l.invoiceId}</span> },
+                    { header: 'Customer', accessorKey: 'customerId', render: (l: ArAgingLineDto) => <span className="font-medium">{customerName(l.customerId)}</span> },
+                    { header: 'Invoice', accessorKey: 'invoiceId', render: (l: ArAgingLineDto) => <span className="font-mono text-xs text-text-muted" title={l.invoiceId}>{l.invoiceId.slice(0, 8)}…</span> },
                     { header: 'Days', accessorKey: 'daysOutstanding', render: (l: ArAgingLineDto) => String(l.daysOutstanding) },
                     { header: 'Bucket', render: (l: ArAgingLineDto) => <StatusBadge status={l.bucket} /> },
                     { header: 'Balance', accessorKey: 'balance', render: (l: ArAgingLineDto) => formatCurrencyAmount(l.balance) },
@@ -607,7 +618,7 @@ export function DashboardPage() {
                 </Card>
                 <DataTable
                   columns={[
-                    { header: 'Supplier ID', accessorKey: 'supplierId', render: (l: ApAgingLineDto) => <span className="font-mono text-xs">{l.supplierId}</span> },
+                    { header: 'Supplier', accessorKey: 'supplierId', render: (l: ApAgingLineDto) => <span className="font-medium">{supplierName(l.supplierId)}</span> },
                     { header: 'Days', accessorKey: 'daysOutstanding', render: (l: ApAgingLineDto) => String(l.daysOutstanding) },
                     { header: 'Bucket', render: (l: ApAgingLineDto) => <StatusBadge status={l.bucket} /> },
                     { header: 'Balance', accessorKey: 'balance', render: (l: ApAgingLineDto) => formatCurrencyAmount(l.balance) },
@@ -658,7 +669,7 @@ export function DashboardPage() {
               <SectionHeader title="Supplier performance" />
               <DataTable
                 columns={[
-                  { header: 'Supplier ID', accessorKey: 'supplierId', render: (l: SupplierScorecardLineDto) => <span className="font-mono text-xs">{l.supplierId}</span> },
+                  { header: 'Supplier', accessorKey: 'supplierId', render: (l: SupplierScorecardLineDto) => <span className="font-medium">{supplierName(l.supplierId)}</span> },
                   { header: 'Orders', accessorKey: 'orderCount', render: (l: SupplierScorecardLineDto) => String(l.orderCount) },
                   { header: 'Total Value', accessorKey: 'totalOrderValue', render: (l: SupplierScorecardLineDto) => formatCurrencyAmount(l.totalOrderValue) },
                   { header: 'Received %', accessorKey: 'fullyReceivedRate', render: (l: SupplierScorecardLineDto) => <span className="font-medium text-success">{l.fullyReceivedRate.toFixed(1)}%</span> },

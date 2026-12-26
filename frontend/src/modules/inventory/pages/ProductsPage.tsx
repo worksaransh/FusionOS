@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,7 +11,10 @@ import { useActiveCompany } from '../../../shared/company/useActiveCompany';
 import type { PagedResult } from '../../../shared/api/types';
 import { BarcodeLabel } from '../../../shared/barcode/BarcodeLabel';
 import { useBrandStore, activeBrandName } from '../../../shared/brand/brandStore';
-import { Tag } from 'lucide-react';
+import { Tag, Plus, ScanBarcode, Search } from 'lucide-react';
+import { Sheet } from '../../../shared/ui/Sheet';
+import { toast } from '../../../shared/ui/toast';
+import { useAuthStore } from '../../../shared/auth/authStore';
 import type { AttributeDefinitionDto, AttributeValueDto } from './AttributeDefinitionsPanel';
 
 const schema = z.object({
@@ -121,7 +124,19 @@ export function ProductsPage() {
   // list page (products list is paginated), so the matched product is held here rather than
   // relying solely on `productsQuery`'s current page to contain it.
   const [scannedProduct, setScannedProduct] = useState<ProductDto | null>(null);
-  const editPanelRef = useRef<HTMLDivElement | null>(null);
+  const canCreate = useAuthStore((st) => st.hasPermission('inventory.product.create'));
+  const [createOpen, setCreateOpen] = useState(false);
+  // Warehouse users scan all day, so the scanner remembers whether it was left open.
+  const [showScanner, setShowScanner] = useState(() => localStorage.getItem('fusionos.products.scanner') === '1');
+  const toggleScanner = () =>
+    setShowScanner((v) => {
+      localStorage.setItem('fusionos.products.scanner', v ? '0' : '1');
+      return !v;
+    });
+  const closeEdit = useCallback(() => {
+    setEditingProductId(null);
+    setScannedProduct(null);
+  }, []);
 
   const productsQuery = useQuery({
     queryKey: ['products', companyId, page, search, brandFilter],
@@ -150,8 +165,10 @@ export function ProductsPage() {
 
   const createProduct = useMutation({
     mutationFn: (values: FormValues) => apiClient.post<ProductDto>('/inventory/products', { companyId, ...values }),
-    onSuccess: () => {
+    onSuccess: (product) => {
       reset();
+      setCreateOpen(false);
+      toast.success('Product created', { description: product?.sku ? `${product.sku} is ready to use.` : undefined });
       queryClient.invalidateQueries({ queryKey: ['products', companyId] });
       queryClient.invalidateQueries({ queryKey: ['product-brands', companyId] });
     },
@@ -176,6 +193,11 @@ export function ProductsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', companyId] }),
   });
 
+  const closeCreate = () => {
+    setCreateOpen(false);
+    reset();
+  };
+
   if (!companyId) {
     return <p className="text-text-muted">Set an active Company ID in the header above to manage products.</p>;
   }
@@ -183,57 +205,77 @@ export function ProductsPage() {
   return (
     <div className="space-y-4">
       {brandFilter && (
-        <div className="flex items-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 p-3 text-xs font-semibold text-purple-600 dark:text-purple-400">
+        <div className="flex items-center gap-2 rounded-control border border-purple/20 bg-purple/10 p-3 text-xs font-semibold text-purple">
           <Tag className="h-4 w-4 shrink-0" />
           <span>Showing only <strong>{brandFilter}</strong> products.</span>
         </div>
       )}
-      <Card>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-[16rem] flex-1 flex-col gap-1 text-sm">
-            Search all products
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="SKU, name or brand"
-              className="rounded-md border border-border bg-surface px-2 py-1.5"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Brand
-            <select
-              value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              className="rounded-md border border-border bg-surface px-2 py-1.5"
-            >
-              <option value="">All brands</option>
-              {(brandsQuery.data ?? []).map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-              {brandFilter && !(brandsQuery.data ?? []).includes(brandFilter) && (
-                <option value={brandFilter}>{brandFilter} (no products yet)</option>
-              )}
-            </select>
-          </label>
-          <p className="pb-2 text-xs text-text-muted">{productsQuery.isLoading ? 'Loading…' : `${totalCount} products found`}</p>
-        </div>
-      </Card>
-      <BarcodeLookupPanel
-        companyId={companyId}
-        onFound={(product) => {
-          setScannedProduct(product);
-          setEditingProductId(product.id);
-        }}
-      />
       <CrudListPage<ProductDto>
       title="Products"
-      description="SKU / reference data"
+      description="Your item master: SKU, unit, type and brand."
+      actions={
+        <>
+          <Button type="button" variant="secondary" aria-pressed={showScanner} onClick={toggleScanner}>
+            <ScanBarcode size={16} /> {showScanner ? 'Hide scanner' : 'Scan barcode'}
+          </Button>
+          {canCreate && (
+            <Button type="button" onClick={() => setCreateOpen(true)}>
+              <Plus size={16} /> New product
+            </Button>
+          )}
+        </>
+      }
+      toolbar={
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+              <input
+                type="search"
+                inputMode="search"
+                aria-label="Search all products"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search SKU, name or brand"
+                className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-3 text-sm"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <select
+                aria-label="Brand"
+                value={brandFilter}
+                onChange={(e) => setBrandFilter(e.target.value)}
+                className="h-10 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-sm sm:flex-none"
+              >
+                <option value="">All brands</option>
+                {(brandsQuery.data ?? []).map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+                {brandFilter && !(brandsQuery.data ?? []).includes(brandFilter) && (
+                  <option value={brandFilter}>{brandFilter} (no products yet)</option>
+                )}
+              </select>
+              <p className="shrink-0 text-xs text-text-muted" aria-live="polite">{productsQuery.isLoading ? 'Loading…' : `${totalCount} found`}</p>
+            </div>
+          </div>
+          {showScanner && (
+            <div className="animate-rise-in">
+              <BarcodeLookupPanel
+                companyId={companyId}
+                onFound={(product) => {
+                  setScannedProduct(product);
+                  setEditingProductId(product.id);
+                }}
+              />
+            </div>
+          )}
+        </div>
+      }
       rows={productsQuery.data?.data}
       isLoading={productsQuery.isLoading}
       isError={productsQuery.isError}
       errorMessage="Could not load products."
-      emptyMessage="No products yet — create the first one above."
+      emptyMessage={search || brandFilter ? 'No products match this search.' : 'No products yet. Use "New product" to add the first one.'}
       rowKey={(row) => row.id}
       enablePagination={false}
       enableSearch={false}
@@ -283,54 +325,8 @@ export function ProductsPage() {
           ),
         },
       ]}
-      form={
-        <form noValidate onSubmit={handleSubmit((values) => createProduct.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            SKU *
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="e.g. RAW-PLASTIC-01" {...register('sku')} />
-            {errors.sku && <span className="text-xs text-danger">{errors.sku.message}</span>}
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Name *
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="e.g. Polypropylene Plastic Granules" {...register('name')} />
-            {errors.name && <span className="text-xs text-danger">{errors.name.message}</span>}
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Inventory Classification (Item Type) *
-            <select className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('itemType')}>
-              <option value="FG">📦 Finished Goods (FG) - Ready to sell</option>
-              <option value="RAW">🧱 Raw Material (RAW) - Production input</option>
-              <option value="WIP">⚙️ Work In Progress (WIP) - Assembly floor</option>
-              <option value="SPARE">🔧 Spares & Consumables (SPARE) - Maintenance</option>
-              <option value="TRAD">🏷️ Resale Goods (TRAD) - Direct trading</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Unit of measure *
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" placeholder="PCS / KG / MTR" {...register('unitOfMeasure')} />
-            {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Brand (optional)
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" list="product-brand-options" placeholder="e.g. Parker" {...register('brand')} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Description (optional)
-            <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('description')} />
-          </label>
-          <datalist id="product-brand-options">
-            {(brandsQuery.data ?? []).map((b) => <option key={b} value={b} />)}
-          </datalist>
-          <p className="col-span-2 text-xs text-text-muted">
-            Selling price is set in Sales → Price lists, and opening stock is entered in Goods movement (MIGO).
-          </p>
-          <div className="col-span-2">
-            <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating…' : 'Create Product SKU'}</Button>
-          </div>
-        </form>
-      }
       />
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-text-muted">
           {totalCount === 0 ? '' : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, totalCount)} of ${totalCount}`}
         </span>
@@ -344,26 +340,79 @@ export function ProductsPage() {
         <p role="alert" className="mt-2 text-sm text-danger">Could not deactivate that product.</p>
       )}
 
-      {editingProductId && (
-        <div
-          ref={editPanelRef}
-          role="dialog"
-          aria-label="Edit product"
-          className="fixed inset-y-0 right-0 z-40 w-full max-w-xl overflow-y-auto border-l border-border bg-surface p-4 shadow-2xl"
-        >
+      <Sheet
+        open={createOpen}
+        onClose={closeCreate}
+        title="New product"
+        description="Add an item to your master data."
+        footer={
+          <>
+            <Button type="button" variant="ghost" onClick={closeCreate}>Cancel</Button>
+            <Button type="submit" form="create-product-form" loading={isSubmitting || createProduct.isPending}>
+              Create product
+            </Button>
+          </>
+        }
+      >
+        <form id="create-product-form" noValidate onSubmit={handleSubmit((values) => createProduct.mutate(values))} className="grid grid-cols-1 gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            SKU *
+            <input className="h-10 rounded-control border border-border bg-surface px-3" placeholder="e.g. RAW-PLASTIC-01" autoCapitalize="characters" autoComplete="off" spellCheck={false} {...register('sku')} />
+            {errors.sku && <span className="text-xs text-danger">{errors.sku.message}</span>}
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            Name *
+            <input className="h-10 rounded-control border border-border bg-surface px-3" placeholder="e.g. Polypropylene Plastic Granules" {...register('name')} />
+            {errors.name && <span className="text-xs text-danger">{errors.name.message}</span>}
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            Inventory Classification (Item Type) *
+            <select className="h-10 rounded-control border border-border bg-surface px-3" {...register('itemType')}>
+              <option value="FG">📦 Finished Goods (FG) - Ready to sell</option>
+              <option value="RAW">🧱 Raw Material (RAW) - Production input</option>
+              <option value="WIP">⚙️ Work In Progress (WIP) - Assembly floor</option>
+              <option value="SPARE">🔧 Spares & Consumables (SPARE) - Maintenance</option>
+              <option value="TRAD">🏷️ Resale Goods (TRAD) - Direct trading</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            Unit of measure *
+            <input className="h-10 rounded-control border border-border bg-surface px-3" placeholder="PCS / KG / MTR" autoCapitalize="characters" autoComplete="off" {...register('unitOfMeasure')} />
+            {errors.unitOfMeasure && <span className="text-xs text-danger">{errors.unitOfMeasure.message}</span>}
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            Brand (optional)
+            <input className="h-10 rounded-control border border-border bg-surface px-3" list="product-brand-options" placeholder="e.g. Parker" {...register('brand')} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-text">
+            Description (optional)
+            <textarea rows={3} className="rounded-control border border-border bg-surface px-3 py-2" {...register('description')} />
+          </label>
+          <datalist id="product-brand-options">
+            {(brandsQuery.data ?? []).map((b) => <option key={b} value={b} />)}
+          </datalist>
+          <p className="rounded-control bg-surface-muted p-3 text-xs text-text-muted">
+            Selling price is set in Sales → Price lists, and opening stock is entered in Goods movement (MIGO).
+          </p>
+        </form>
+      </Sheet>
+
+      <Sheet
+        open={Boolean(editingProductId)}
+        onClose={closeEdit}
+        title="Edit product"
+      >
+        {editingProductId && (
           <ProductEditPanel
             companyId={companyId}
             product={
               productsQuery.data?.data.find((p) => p.id === editingProductId) ??
               (scannedProduct?.id === editingProductId ? scannedProduct : null)
             }
-            onClose={() => {
-              setEditingProductId(null);
-              setScannedProduct(null);
-            }}
+            onClose={closeEdit}
           />
-        </div>
-      )}
+        )}
+      </Sheet>
     </div>
   );
 }
@@ -404,12 +453,9 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
   if (!product) return null;
 
   return (
-    <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-text">Edit product — {product.sku}</h2>
-        <Button variant="secondary" onClick={onClose}>Close</Button>
-      </div>
-      <form noValidate onSubmit={handleSubmit((values) => updateProduct.mutate(values))} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+      <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 font-mono text-xs font-semibold text-primary">{product.sku}</p>
+      <form noValidate onSubmit={handleSubmit((values) => updateProduct.mutate(values))} className="grid grid-cols-1 gap-4">
         <label className="flex flex-col gap-1 text-sm">
           Name
           <input className="rounded-md border border-border bg-surface px-2 py-1.5" {...register('name')} />
@@ -439,7 +485,7 @@ function ProductEditPanel({ companyId, product, onClose }: ProductEditPanelProps
       <UnitOfMeasureConversionsPanel companyId={companyId} product={product} />
       <ProductVariantsPanel companyId={companyId} product={product} />
       <ProductBarcodePanel companyId={companyId} product={product} />
-    </Card>
+    </div>
   );
 }
 

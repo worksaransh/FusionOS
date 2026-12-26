@@ -43,7 +43,7 @@ const moduleIcons: Record<string, React.ReactNode> = {
   integration_hub: <Cable size={16} />,
 };
 
-interface NavSubItem { label: string; to: string; permission?: string }
+interface NavSubItem { label: string; to: string; permission?: string; stage: string }
 
 /** Sidebar structure: category -> module -> optional deep-linked sub-items. */
 const NAV_GROUPS: Array<{ title: string; modules: string[] }> = [
@@ -60,7 +60,7 @@ const NAV_GROUPS: Array<{ title: string; modules: string[] }> = [
 const MODULE_SUBITEMS: Record<string, NavSubItem[]> = Object.fromEntries(
   Object.entries(WORKFLOWS).map(([module, wf]) => [
     module,
-    wf.screens.map((sc) => ({ label: sc.title, to: screenPath(module, sc), permission: sc.permission ?? wf.permission })),
+    wf.screens.map((sc) => ({ label: sc.title, to: screenPath(module, sc), permission: sc.permission ?? wf.permission, stage: sc.stage.replace(/^\d+\s*·\s*/, '') })),
   ]),
 );
 
@@ -514,10 +514,8 @@ export function AppShell() {
                     {groupOpen && (
                       <div className="mt-0.5 space-y-0.5">
                         {mods.map((module) => {
-                          // Number only the steps this user can open.
-                          const subs = MODULE_SUBITEMS[module.name]
-                            ?.filter((sub) => !sub.permission || hasPermission(sub.permission))
-                            .map((sub, i) => ({ ...sub, label: `${i + 1}. ${sub.label}` }));
+                          // Only the steps this user can open, grouped under their workflow stage.
+                          const subs = MODULE_SUBITEMS[module.name]?.filter((sub) => !sub.permission || hasPermission(sub.permission));
                           if (subs && subs.length === 0) return null;
                           const modOpen = openKeys.has('m:' + module.name);
                           const isCurrent = location.pathname.split('/')[1] === module.name;
@@ -550,9 +548,12 @@ export function AppShell() {
                               </button>
                               {modOpen && (
                                 <div className="ml-5 mt-0.5 space-y-0.5 border-l border-border pl-2">
-                                  {subs.map((sub) => (
+                                  {subs.map((sub, i) => (
+                                    <div key={sub.to}>
+                                    {(i === 0 || subs[i - 1].stage !== sub.stage) && (
+                                      <p className="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted first:pt-1">{sub.stage}</p>
+                                    )}
                                     <NavLink
-                                      key={sub.to}
                                       to={sub.to}
                                       onClick={() => setIsSidebarOpen(false)}
                                       className={`flex min-h-9 items-center truncate rounded-md px-2.5 py-1.5 text-[13px] transition-colors pointer-coarse:min-h-11 ${
@@ -563,6 +564,7 @@ export function AppShell() {
                                     >
                                       {sub.label}
                                     </NavLink>
+                                    </div>
                                   ))}
                                 </div>
                               )}
@@ -616,7 +618,7 @@ export function AppShell() {
               className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-border bg-surface-muted/60 px-3 text-sm text-text-muted transition-colors hover:border-primary/40 hover:bg-surface sm:h-10 sm:max-w-72 2xl:max-w-96"
             >
               <Search size={16} className="shrink-0" />
-              <span className="flex-1 truncate text-left">Search…</span>
+              <span className="flex-1 truncate text-left">Search screens, tcodes…</span>
               <kbd className="ml-auto hidden rounded border lg:inline border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text">
                 {typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
               </kbd>

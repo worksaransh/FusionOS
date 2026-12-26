@@ -2,7 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search, CornerDownLeft, Hash, LayoutGrid, FileText } from 'lucide-react';
+import { WORKFLOWS, screenPath } from '../screens';
+import { searchTcodes } from '../tcodes';
+import { useAuthStore } from '../../shared/auth/authStore';
 import type { ModuleNavEntry } from '../modules';
 import { apiClient } from '../../shared/api/client';
 import type { PagedResult } from '../../shared/api/types';
@@ -143,6 +146,7 @@ type EntityGroupState =
 /** One flattened, keyboard-navigable row — either a module jump or an entity hit — so Up/Down/Enter walks across both sections with a single highlighted index. */
 type SelectableItem =
   | { type: 'module'; module: ModuleNavEntry }
+  | { type: 'jump'; key: string; label: string; hint: string; path: string; kind: 'screen' | 'tcode' }
   | { type: 'entity'; descriptor: EntitySearchDescriptor; result: EntitySearchResult };
 
 /**
@@ -184,6 +188,36 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
   // Bumped on every search attempt so a slow response from an earlier
   // keystroke can't clobber state set by a newer one that already resolved.
   const requestGenerationRef = useRef(0);
+
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+
+  // Workflow screens and SAP tcodes, shown once the user types. Screens are
+  // filtered by the same permission the sidebar uses; tcodes only for modules
+  // this role can open, so the palette never offers a screen the role can't use.
+  const jumps = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [] as Extract<SelectableItem, { type: 'jump' }>[];
+    const moduleNames = new Set(modules.map((m) => m.name));
+    const screens = Object.entries(WORKFLOWS).flatMap(([moduleName, wf]) =>
+      !moduleNames.has(moduleName)
+        ? []
+        : wf.screens
+            .filter((sc) => hasPermission(sc.permission ?? wf.permission))
+            .filter((sc) => sc.title.toLowerCase().includes(q) || sc.description.toLowerCase().includes(q))
+            .map((sc) => ({
+              type: 'jump' as const,
+              kind: 'screen' as const,
+              key: `screen:${moduleName}:${sc.slug ?? sc.to}`,
+              label: sc.title,
+              hint: modules.find((m) => m.name === moduleName)?.label ?? moduleName,
+              path: screenPath(moduleName, sc),
+            })),
+    ).slice(0, 6);
+    const tcodes = searchTcodes(query, 6)
+      .filter((t) => t.path === '/dashboard' || moduleNames.has(t.path.split('/')[1]))
+      .map((t) => ({ type: 'jump' as const, kind: 'tcode' as const, key: `tcode:${t.code}`, label: t.code, hint: t.title, path: t.path }));
+    return [...screens, ...tcodes];
+  }, [query, modules, hasPermission]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -256,8 +290,8 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
   );
 
   const selectableItems: SelectableItem[] = useMemo(
-    () => [...filtered.map((module) => ({ type: 'module' as const, module })), ...entityItems],
-    [filtered, entityItems],
+    () => [...filtered.map((module) => ({ type: 'module' as const, module })), ...jumps, ...entityItems],
+    [filtered, jumps, entityItems],
   );
 
   // First index of each entity group's rows within `selectableItems`/the
@@ -265,13 +299,13 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
   // aria-activedescendant/highlighting without recomputing it inline.
   const groupStartIndex = useMemo(() => {
     const starts: Record<string, number> = {};
-    let cursor = filtered.length;
+    let cursor = filtered.length + jumps.length;
     for (const descriptor of searchableEntities) {
       starts[descriptor.key] = cursor;
       cursor += entityGroups[descriptor.key]?.results.length ?? 0;
     }
     return starts;
-  }, [filtered.length, searchableEntities, entityGroups]);
+  }, [filtered.length, jumps.length, searchableEntities, entityGroups]);
 
   useEffect(() => {
     setHighlightedIndex(selectableItems.length === 0 ? -1 : 0);
@@ -302,6 +336,9 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
   function selectItem(item: SelectableItem) {
     if (item.type === 'module') {
       goTo(item.module);
+    } else if (item.type === 'jump') {
+      navigate(item.path);
+      onClose();
     } else {
       goToEntityModule(item.descriptor);
     }
@@ -327,7 +364,7 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-start justify-center bg-black/40 p-4 pt-24"
+      className="fixed inset-0 z-[55] flex animate-fade-in items-start justify-center bg-surface-overlay p-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-xs sm:p-4 sm:pt-24"
       onClick={onClose}
       role="presentation"
     >
@@ -335,9 +372,11 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
         role="dialog"
         aria-modal="true"
         aria-label="Jump to module or record"
-        className="w-full max-w-md rounded-lg border border-border bg-surface p-2 shadow-xl"
+        className="w-full max-w-xl animate-rise-in rounded-sheet border border-border bg-surface-elevated p-2 shadow-overlay"
         onClick={(event) => event.stopPropagation()}
       >
+        <div className="relative">
+        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
         <input
           // Opening the palette should focus it immediately, same as any modal dialog.
           autoFocus
@@ -351,11 +390,12 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Jump to a module or search records…"
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text outline-none"
+          placeholder="Screens, tcodes (MIGO, VA01) or records…"
+          className="w-full rounded-control border border-border bg-surface py-2.5 pl-9 pr-3 text-base text-text outline-none focus:border-primary sm:text-sm"
         />
-        <div role="listbox" id={listboxId} aria-label="Modules and records" className="mt-2 max-h-96 overflow-auto">
-          {filtered.length === 0 && <p className="px-3 py-2 text-xs text-text-muted">No matching modules.</p>}
+        </div>
+        <div role="listbox" id={listboxId} aria-label="Modules and records" className="mt-2 max-h-[min(28rem,70dvh)] overflow-auto overscroll-contain">
+          {filtered.length === 0 && jumps.length === 0 && <p className="px-3 py-2 text-xs text-text-muted">No matching modules.</p>}
           {filtered.map((module, index) => (
             <button
               key={module.name}
@@ -364,15 +404,47 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
               aria-selected={index === highlightedIndex}
               type="button"
               className={clsx(
-                'block w-full truncate rounded-md px-3 py-2 text-left text-sm',
-                index === highlightedIndex ? 'bg-surface-muted font-medium' : 'hover:bg-surface-muted',
+                'flex min-h-10 w-full items-center gap-2.5 truncate rounded-control px-3 py-2 text-left text-sm',
+                index === highlightedIndex ? 'bg-primary/10 font-medium text-text' : 'hover:bg-surface-muted',
               )}
               onMouseEnter={() => setHighlightedIndex(index)}
               onClick={() => goTo(module)}
             >
+              <LayoutGrid size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
               {module.label}
             </button>
           ))}
+
+          {jumps.length > 0 && (
+            <p className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Screens and tcodes</p>
+          )}
+          {jumps.map((item, i) => {
+            const index = filtered.length + i;
+            return (
+              <button
+                key={item.key}
+                id={optionId(listboxId, index)}
+                role="option"
+                aria-selected={index === highlightedIndex}
+                type="button"
+                className={clsx(
+                  'flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm',
+                  index === highlightedIndex ? 'bg-primary/10 font-medium text-text' : 'hover:bg-surface-muted',
+                )}
+                onMouseEnter={() => setHighlightedIndex(index)}
+                onClick={() => selectItem(item)}
+              >
+                {item.kind === 'tcode' ? (
+                  <Hash size={15} aria-hidden="true" className="shrink-0 text-primary" />
+                ) : (
+                  <FileText size={15} aria-hidden="true" className="shrink-0 text-text-muted" />
+                )}
+                <span className={clsx('shrink-0', item.kind === 'tcode' && 'font-mono font-semibold text-primary')}>{item.label}</span>
+                <span className="min-w-0 truncate text-xs text-text-muted">{item.hint}</span>
+                {index === highlightedIndex && <CornerDownLeft size={14} aria-hidden="true" className="ml-auto shrink-0 text-text-muted" />}
+              </button>
+            );
+          })}
 
           {searchableEntities.map((descriptor) => {
             const group = entityGroups[descriptor.key];
@@ -412,8 +484,8 @@ export function CommandPalette({ open, onClose, modules }: CommandPaletteProps) 
                       aria-selected={globalIndex === highlightedIndex}
                       type="button"
                       className={clsx(
-                        'block w-full truncate rounded-md px-3 py-2 text-left text-sm',
-                        globalIndex === highlightedIndex ? 'bg-surface-muted font-medium' : 'hover:bg-surface-muted',
+                        'block min-h-10 w-full truncate rounded-control px-3 py-2 text-left text-sm',
+                        globalIndex === highlightedIndex ? 'bg-primary/10 font-medium text-text' : 'hover:bg-surface-muted',
                       )}
                       onMouseEnter={() => setHighlightedIndex(globalIndex)}
                       onClick={() => goToEntityModule(descriptor)}

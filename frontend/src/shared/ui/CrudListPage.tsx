@@ -6,7 +6,12 @@ import { DataTable, type DataTableColumn } from './DataTable';
 interface CrudListPageProps<T> {
   title: string;
   description?: string;
-  form: ReactNode;
+  /** Inline create form shown above the list. Leave out when the screen opens its form in a Sheet. */
+  form?: ReactNode;
+  /** Buttons in the page header, e.g. "New product". */
+  actions?: ReactNode;
+  /** Content between the header and the list, e.g. search and filters. */
+  toolbar?: ReactNode;
   columns: DataTableColumn<T>[];
   rows: T[] | undefined;
   isLoading: boolean;
@@ -31,6 +36,8 @@ export function CrudListPage<T>({
   title,
   description,
   form,
+  actions,
+  toolbar,
   columns,
   rows,
   isLoading,
@@ -43,9 +50,11 @@ export function CrudListPage<T>({
 }: CrudListPageProps<T>) {
   return (
     <div>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} description={description} actions={actions} />
 
-      <Card className="mb-6 animate-rise-in">{form}</Card>
+      {toolbar && <div className="mb-4">{toolbar}</div>}
+
+      {form && <Card className="mb-6 animate-rise-in">{form}</Card>}
 
       <DataTable
           columns={columns}

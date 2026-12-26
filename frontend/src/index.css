@@ -63,14 +63,17 @@
   /* Motion */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 180ms var(--ease-out-soft) both;
-  --animate-rise-in: rise-in 260ms var(--ease-out-soft) both;
+  /* backwards (not both): no transform is kept after the animation, so it never traps position:fixed children such as modals. */
+  --animate-rise-in: rise-in 260ms var(--ease-out-soft) backwards;
   --animate-slide-in-left: slide-in-left 240ms var(--ease-out-soft) both;
   --animate-sheet-up: sheet-up 280ms var(--ease-out-soft) both;
-  --animate-toast-in: toast-in 260ms var(--ease-out-soft) both;
+  --animate-slide-in-right: slide-in-right 260ms var(--ease-out-soft) both;
+  --animate-toast-in: toast-in 260ms var(--ease-out-soft) backwards;
 
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+  @keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
   @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 }
